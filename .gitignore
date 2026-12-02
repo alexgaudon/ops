@@ -42,8 +42,12 @@ terraform.rc
 # Compose runtime artifacts: decrypted secrets and app data
 compose/**/.env
 /compose/apophis/caddy-internal/conf/trust/proxmox-cluster-ca.pem
+/compose/apophis/caddy-internal/conf/routes/local.caddy
 /compose/apophis/caddy-internal/conf/routes/tibia.caddy
+/compose/apophis/caddy-internal/conf/local-dashboard/
+/compose/apophis/caddy-internal/conf/.private-deploy.*/
 compose/**/data/
 /compose/apophis/caddy/conf/private/
 /compose/apophis/caddy/conf/.private-deploy.*/
 /compose/apophis/caddy/.decrypted~private.caddy
+/compose/apophis/caddy/.decrypted~otc.caddy
