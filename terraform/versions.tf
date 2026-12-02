@@ -20,13 +20,5 @@ terraform {
       source  = "tailscale/tailscale"
       version = "0.30.0"
     }
-    flux = {
-      source  = "fluxcd/flux"
-      version = "1.10.0"
-    }
-    github = {
-      source  = "integrations/github"
-      version = "6.13.0"
-    }
   }
 }
