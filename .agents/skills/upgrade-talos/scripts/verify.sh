@@ -131,26 +131,6 @@ else
   tail -n 5 "$HEALTH" | sed 's/^/      /'
 fi
 
-# 4. The workload controller.
-if command -v flux >/dev/null 2>&1; then
-  FLUX_TABLE="$(flux get kustomizations -A 2>/dev/null || true)"
-  READY_COL="$(printf '%s\n' "$FLUX_TABLE" | head -n 1 | awk '{ for (i = 1; i <= NF; i++) if ($i == "READY") print i }')"
-  if [ -n "$READY_COL" ]; then
-    KUSTOMIZATION_COUNT="$(printf '%s\n' "$FLUX_TABLE" | tail -n +2 | grep -c . || true)"
-    UNREADY="$(printf '%s\n' "$FLUX_TABLE" | tail -n +2 | awk -v c="$READY_COL" '$c != "True" { print $2 }' | tr '\n' ' ')"
-    if [ -z "$UNREADY" ]; then
-      pass "every Flux kustomization is ready ($KUSTOMIZATION_COUNT)"
-    else
-      fail "Flux kustomization(s) not ready: $UNREADY"
-      echo "      Run: flux get kustomizations -A"
-    fi
-  else
-    warn "cannot read the Flux state with the flux command"
-  fi
-else
-  warn "the flux command is not available. The Flux check is not done."
-fi
-
 echo
 if [ "$FAILED" -eq 0 ]; then
   if [ "$IN_PROGRESS" -eq 1 ] && [ "$NOT_UPGRADED" -gt 0 ]; then

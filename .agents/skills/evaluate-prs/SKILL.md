@@ -16,7 +16,7 @@ the result for each pull request.
 
 ## Scope
 
-This repository is a homelab. It uses Flux, Terraform, Helm, Ansible, and
+This repository is a homelab. It uses OpenTofu, Helm, Ansible, and
 Renovate. Almost every pull request is a Renovate dependency bump. The
 Renovate branches have names like `renovate/<name>-<major>.x`.
 
@@ -149,9 +149,6 @@ For each pull request that passes the gate:
 The repository uses merge commits. Confirm this in `git log` before you run
 a different merge mode. If the repository uses squash merges, use
 `gh pr merge <pr-number> --squash`.
-
-The cluster applies the change after Flux reconciles `main`. Pulling the
-local checkout keeps the working copy in sync.
 
 ### Step 7: Check OpenTofu safety
 

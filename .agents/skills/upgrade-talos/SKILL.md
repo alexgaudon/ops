@@ -19,7 +19,7 @@ node.
 This repository is a homelab. Six Talos nodes carry the Kubernetes cluster.
 Three nodes are control planes. Three nodes are workers.
 
-Flux and OpenTofu do not upgrade a Talos node. Only the command
+OpenTofu does not upgrade a Talos node. Only the command
 `talosctl upgrade` upgrades a node.
 
 The OpenTofu apply changes the wanted machine configuration. The OpenTofu
@@ -177,7 +177,7 @@ The check does these things:
 2. It tests that every node is ready.
 3. It tests that no node is cordoned.
 4. It runs `talosctl health`.
-5. It prints the Kubernetes version and the Flux state.
+5. It prints the Kubernetes version.
 
 Use the strict form after the last node of a step. The strict form fails
 when a node does not report the target version.
