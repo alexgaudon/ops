@@ -21,6 +21,7 @@ git update-ref "refs/deploy/apophis/$stack" "$verified_baseline_sha" ''
 
 # From the checkout, as root. The manual updater must already use the same lock.
 install -m 0755 compose/apophis/host/compose-sync.sh /usr/local/sbin/ops-compose-sync
+install -m 0755 tools/deploy-notify.sh /usr/local/sbin/ops-deploy-notify
 install -m 0644 compose/apophis/host/ops-compose-sync.{service,timer} /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now ops-compose-sync.timer
@@ -32,3 +33,10 @@ containers are retried without reapplying successful stacks. Compose wait does
 not verify ingress or roll back a migration. Pause the timer with
 `systemctl disable --now ops-compose-sync.timer`; an in-flight deploy may
 still be running.
+
+Provision a Discord webhook URL in the root-owned, mode `0600` file
+`/etc/ops-deploy/webhook`, outside Git. At the end of a run, the systemd stop
+hook posts one Discord summary with the stacks attempted, their results, and
+the target revision. Successful runs with no changes stay quiet. Failures
+before a stack is attempted alert once until the next successful run. The
+hook never copies logs into Discord or changes the deploy result.

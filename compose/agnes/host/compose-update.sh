@@ -128,8 +128,10 @@ if [[ $mode = sync ]]; then
     if prepare "$stack" && apply_stack "$stack" &&
        git update-ref "refs/deploy/agnes/$stack" "$target" "${pending[i]}"; then
       echo "$stack: deployed ${target:0:7}"
+      if [[ -n ${OPS_DEPLOY_EVENTS:-} ]]; then printf 'deployed %s %.12s\n' "$stack" "$target" >> "$OPS_DEPLOY_EVENTS"; fi
     else
       echo "$stack: deploy failed; will retry" >&2
+      if [[ -n ${OPS_DEPLOY_EVENTS:-} ]]; then printf 'failed %s %.12s\n' "$stack" "$target" >> "$OPS_DEPLOY_EVENTS"; fi
       failed=1
     fi
   done

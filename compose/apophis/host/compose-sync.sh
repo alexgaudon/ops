@@ -89,8 +89,10 @@ for stack in "${stacks[@]}"; do
   deployed=$(git rev-parse "$ref")
   if deploy "$stack" && git update-ref "$ref" "$target" "$deployed"; then
     echo "$stack: deployed $(git rev-parse --short "$target")"
+    if [[ -n ${OPS_DEPLOY_EVENTS:-} ]]; then printf 'deployed %s %.12s\n' "$stack" "$target" >> "$OPS_DEPLOY_EVENTS"; fi
   else
     echo "$stack: deploy failed; will retry" >&2
+    if [[ -n ${OPS_DEPLOY_EVENTS:-} ]]; then printf 'failed %s %.12s\n' "$stack" "$target" >> "$OPS_DEPLOY_EVENTS"; fi
     failed=1
     [[ $stack != preview-proxy ]] || preview_failed=1
   fi
