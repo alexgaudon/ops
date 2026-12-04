@@ -7,6 +7,7 @@ host=$1 result=$2 secret=$3 state=$4 events=${5:-/dev/null}
 case $host in
   Apophis) logs='journalctl -u ops-compose-sync.service' ;;
   Agnes) logs='/mnt/pool/ops-tools/compose-sync/last-run.log' ;;
+  'Apophis Dozzle') logs='journalctl -u ops-dozzle-sync.service' ;;
   *) exit 2 ;;
 esac
 install -d -m 700 "$state"

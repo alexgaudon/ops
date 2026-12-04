@@ -69,6 +69,32 @@ is off on both ends.
 Keep the hub and agent on matching versions. The agent needs the local Docker
 socket even with shell and actions disabled. No Docker API port is published.
 
+## Coordinated image updates
+
+Apophis's `ops-dozzle-sync.timer` checks `main` every five minutes. Unrelated
+changes do not open an SSH connection to Agnes. If both Dozzle manifests point
+to the same new version, the job stages the image on both hosts, updates the
+agent first, then updates the hub. It records the pair's deployed revision only
+after the hub passes its health check and reports both Docker connections.
+An interrupted run can retry without recreating a side already on the target
+version. Invalid, mismatched, or non-image changes require manual review.
+
+Install `tools/dozzle-sync.sh` as `/usr/local/sbin/ops-dozzle-sync` on Apophis
+and `/mnt/pool/ops-tools/bin/ops-dozzle-sync` on Agnes, root-owned. Create a
+dedicated Apophis key at `/etc/ops-deploy/dozzle-hub-key`, pin Agnes's verified
+SSH host key in `/etc/ops-deploy/dozzle-known-hosts`, and authorize only this
+forced command for the corresponding public key on Agnes:
+
+```text
+restrict,from="10.0.0.50",command="/bin/bash /mnt/pool/ops-tools/bin/ops-dozzle-sync hub-ssh" ssh-ed25519 <public-key>
+```
+
+On Apophis, install the current `tools/deploy-notify.sh` at
+`/usr/local/sbin/ops-deploy-notify`. Seed `refs/deploy/dozzle/pair` with the verified deployed commit,
+run `/bin/bash /usr/local/sbin/ops-dozzle-sync --check`, then install and enable
+`ops-dozzle-sync.timer` and its service. A no-op run sends no webhook. To pause
+updates, disable the timer; neither container is stopped by disabling it.
+
 ## Roll back
 
 Disable the Dozzle TrueNAS Post Init task. Remove `COMPOSE_FILE` from the
