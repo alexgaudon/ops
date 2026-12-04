@@ -19,6 +19,13 @@ if name == "git":
     elif args == ["branch", "--show-current"]: print(os.environ.get("BRANCH", "main"))
     elif args[0] == "status": print(os.environ.get("DIRTY", ""), end="")
     elif args == ["rev-parse", "--short", "HEAD"]: print("abc1234")
+    elif args == ["rev-parse", "FETCH_HEAD"]: print("next-release")
+    elif args[:3] == ["rev-parse", "--verify", "-q"]:
+        if args[-1].rsplit("/", 1)[-1] not in os.environ.get("ENROLLED", "").split(): sys.exit(1)
+        print("old-release")
+    elif args[:3] == ["diff", "--quiet", "old-release"]:
+        if args[-1].strip("/").rsplit("/", 1)[-1] in os.environ.get("CHANGED", "").split(): sys.exit(1)
+    elif args[:3] == ["diff", "--quiet", "HEAD"] and os.environ.get("UNENROLLED_CHANGE"): sys.exit(1)
     elif args[0] == "pull" and os.environ.get("FAIL_PULL"): sys.exit(1)
 elif name == "sops":
     if os.environ.get("FAIL_DECRYPT"): sys.exit(1)
@@ -27,6 +34,7 @@ elif name == "docker":
     if "config" in args and os.environ.get("FAIL_CONFIG"): sys.exit(1)
     if "ps" in args and "-q" in args and not os.environ.get("EMPTY_PROJECT"): print("existing-container")
     if "pull" in args and os.environ.get("FAIL_IMAGE_PULL"): sys.exit(1)
+    if "up" in args and pathlib.Path.cwd().name == os.environ.get("FAIL_STACK"): sys.exit(1)
 '''
 
 
@@ -143,6 +151,20 @@ class ComposeUpdateTests(unittest.TestCase):
 
     def test_git_pull_failure_does_not_touch_docker(self):
         self.assertNotEqual(self.run_script("--apply", "paperless", FAIL_PULL="1").returncode, 0)
+        self.assertFalse(any(n == "docker" for n, _, _ in self.calls()))
+
+    def test_sync_advances_only_successful_enrolled_stacks(self):
+        self.add_stack("syncthing")
+        result = self.run_script("--sync", ENROLLED="paperless syncthing",
+                                 CHANGED="paperless syncthing downloader", FAIL_STACK="paperless")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        refs = [args[1] for name, args, _ in self.calls() if name == "git" and args[0] == "update-ref"]
+        self.assertEqual(refs, ["refs/deploy/agnes/syncthing"])
+
+    def test_sync_blocks_unenrolled_changes_before_merging(self):
+        result = self.run_script("--sync", ENROLLED="paperless", CHANGED="paperless", UNENROLLED_CHANGE="1")
+        self.assertEqual(result.returncode, 1)
+        self.assertFalse(any(n == "git" and a[0] == "merge" for n, a, _ in self.calls()))
         self.assertFalse(any(n == "docker" for n, _, _ in self.calls()))
 
 

@@ -121,3 +121,24 @@ python3 -m unittest discover -s compose/agnes/host -p 'test_*.py' -v
 ```
 
 Tests use fake Git, Docker, and SOPS commands. They never connect to Agnes.
+
+## Merge-to-deploy
+
+`compose-update --sync` deploys changed stacks with a verified
+`refs/deploy/agnes/<stack>` ref. Seed each ref at the actual live baseline,
+not at GitHub `main` just because a change merged. Run `--sync` once with no
+pending changes before enabling the scheduler. Then add a root TrueNAS Cron
+Job for `/bin/bash /mnt/pool/ops/compose/agnes/host/sync-cron.sh` every five
+minutes. Keep the cron configuration in TrueNAS so it survives upgrades.
+
+An enrolled stack's merge is its deployment approval. Successful stacks
+advance independently; failed ones retry. The shared checkout will not
+advance across changes to other Agnes stacks, apart from the separately
+installed Dozzle overlay. Don't enroll Paperless at the current `main` until
+its pending major upgrade has been backed up, deployed, and checked.
+
+Disable the TrueNAS Cron Job to pause the rollout. The last run's log and
+status are private under `/mnt/pool/ops-tools/compose-sync`. On the Kimaki
+machine, `tools/deploy-alerts.py` polls Agnes's status and Apophis's systemd
+result. It sends one Discord alert per observed failure incident, without
+copying deployment logs into chat.
