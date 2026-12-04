@@ -32,6 +32,8 @@ elif name == "sops":
     print("SECRET=test-value")
 elif name == "docker":
     if "config" in args and os.environ.get("FAIL_CONFIG"): sys.exit(1)
+    if "--services" in args: print(os.environ.get("DOWNLOADER_SERVICES", "dlvpn\\ntransmission"))
+    if args[:2] == ["ps", "-aq"] and os.environ.get("RETIRED_RDT"): print("retired-rdt-id")
     if "ps" in args and "-q" in args and not os.environ.get("EMPTY_PROJECT"): print("existing-container")
     if "pull" in args and os.environ.get("FAIL_IMAGE_PULL"): sys.exit(1)
     if "up" in args and pathlib.Path.cwd().name == os.environ.get("FAIL_STACK"): sys.exit(1)
@@ -148,6 +150,24 @@ class ComposeUpdateTests(unittest.TestCase):
     def test_image_pull_failure_does_not_run_up(self):
         self.assertNotEqual(self.run_script("--apply", "paperless", FAIL_IMAGE_PULL="1").returncode, 0)
         self.assertFalse(any(n == "docker" and "up" in a for n, a, _ in self.calls()))
+
+    def test_downloader_retires_only_removed_rdt_before_reconcile(self):
+        stack = self.add_stack("downloader")
+        result = self.run_script("--apply", "downloader", RETIRED_RDT="1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        docker_calls = [args for name, args, _ in self.calls() if name == "docker"]
+        self.assertIn(["ps", "-aq", "--filter", "label=com.docker.compose.project=downloader",
+                       "--filter", "label=com.docker.compose.service=rdt",
+                       "--filter", f"label=com.docker.compose.project.working_dir={stack}"], docker_calls)
+        self.assertIn(["stop", "retired-rdt-id"], docker_calls)
+        self.assertLess(docker_calls.index(["rm", "retired-rdt-id"]),
+                        next(i for i, args in enumerate(docker_calls) if "up" in args))
+
+    def test_downloader_keeps_rdt_if_still_defined(self):
+        self.add_stack("downloader")
+        result = self.run_script("--apply", "downloader", RETIRED_RDT="1", DOWNLOADER_SERVICES="dlvpn\nrdt")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(any(n == "docker" and a[0] in ("stop", "rm") for n, a, _ in self.calls()))
 
     def test_git_pull_failure_does_not_touch_docker(self):
         self.assertNotEqual(self.run_script("--apply", "paperless", FAIL_PULL="1").returncode, 0)

@@ -104,6 +104,20 @@ prepare() {
   echo "$stack: configuration valid; existing project found"
 }
 
+retire_rdt() {
+  local services containers id
+  services=$(docker compose --env-file "$work/downloader.env" config --services) || return 1
+  [[ -n $services ]] || return 1
+  if grep -Fxq rdt <<< "$services"; then return 0; fi
+  containers=$(docker ps -aq --filter label=com.docker.compose.project=downloader \
+    --filter label=com.docker.compose.service=rdt \
+    --filter "label=com.docker.compose.project.working_dir=$PWD") || return 1
+  [[ -n $containers ]] || return 0
+  while IFS= read -r id; do
+    docker stop "$id" && docker rm "$id" || return 1
+  done <<< "$containers"
+}
+
 apply_stack() {
   local stack=$1 dir envtmp
   local up=(-d --no-build --pull never --wait --wait-timeout 120)
@@ -121,6 +135,7 @@ apply_stack() {
   (
     cd "$dir" &&
       docker compose --env-file "$work/$stack.env" pull --quiet &&
+      { [[ $stack != downloader ]] || retire_rdt; } &&
       docker compose --env-file "$work/$stack.env" up "${up[@]}" &&
       docker compose --env-file "$work/$stack.env" ps
   )
