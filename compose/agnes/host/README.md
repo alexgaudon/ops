@@ -138,7 +138,7 @@ installed Dozzle overlay. Don't enroll Paperless at the current `main` until
 its pending major upgrade has been backed up, deployed, and checked.
 
 Disable the TrueNAS Cron Job to pause the rollout. The last run's log and
-status are private under `/mnt/pool/ops-tools/compose-sync`. On the Kimaki
-machine, `tools/deploy-alerts.py` polls Agnes's status and Apophis's systemd
-result. It sends one Discord alert per observed failure incident, without
-copying deployment logs into chat.
+status are private under `/mnt/pool/ops-tools/compose-sync`. Provision a
+Discord webhook URL in a root-owned, mode `0600` file named `webhook` in that
+directory, outside Git. Cron pushes one alert per consecutive failure incident
+directly to Discord. It does not send logs or require an SSH poller.

@@ -7,5 +7,6 @@ Requires=docker.service
 [Service]
 Type=oneshot
 ExecStart=/usr/local/sbin/ops-compose-sync
+ExecStopPost=-/bin/bash -c 'result=failed; if [ "$$SERVICE_RESULT" = success ]; then result=success; fi; exec /bin/bash /usr/local/sbin/ops-deploy-notify Apophis "$$result" /etc/ops-deploy/webhook /var/lib/ops-deploy-notify'
 TimeoutStartSec=30min
 Environment=GIT_TERMINAL_PROMPT=0

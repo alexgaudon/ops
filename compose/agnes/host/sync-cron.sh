@@ -21,4 +21,8 @@ else
   printf 'ok\n' > "$status"
 fi
 mv -f -- "$status" "$state/status"
+notify=success
+if ((result)); then notify=failed; fi
+bash /mnt/pool/ops/tools/deploy-notify.sh Agnes "$notify" \
+  /mnt/pool/ops-tools/compose-sync/webhook "$state/notify" >>"$state/last-run.log" 2>&1 || true
 exit "$result"
