@@ -35,6 +35,8 @@ not verify ingress or roll back a migration. Pause the timer with
 still be running.
 
 Provision a Discord webhook URL in the root-owned, mode `0600` file
-`/etc/ops-deploy/webhook`, outside Git. The systemd stop hook sends one alert
-per consecutive failure incident. It never copies logs into Discord, and a
-notification failure does not change the deploy result.
+`/etc/ops-deploy/webhook`, outside Git. At the end of a run, the systemd stop
+hook posts one Discord summary with the stacks attempted, their results, and
+the target revision. Successful runs with no changes stay quiet. Failures
+before a stack is attempted alert once until the next successful run. The
+hook never copies logs into Discord or changes the deploy result.

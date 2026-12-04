@@ -140,5 +140,7 @@ its pending major upgrade has been backed up, deployed, and checked.
 Disable the TrueNAS Cron Job to pause the rollout. The last run's log and
 status are private under `/mnt/pool/ops-tools/compose-sync`. Provision a
 Discord webhook URL in a root-owned, mode `0600` file named `webhook` in that
-directory, outside Git. Cron pushes one alert per consecutive failure incident
-directly to Discord. It does not send logs or require an SSH poller.
+directory, outside Git. Cron pushes one summary directly to Discord after a
+deploy run, with the stacks attempted, their results, and the target revision.
+Successful no-op runs stay quiet. It does not send logs or require an SSH
+poller.

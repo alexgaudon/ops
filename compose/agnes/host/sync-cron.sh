@@ -9,7 +9,9 @@ exec 8>"$state/cron.lock"
 flock -n 8 || exit 0
 log=$(mktemp "$state/log.XXXXXXXX")
 status=$(mktemp "$state/status.XXXXXXXX")
-trap 'rm -f -- "$log" "$status"' EXIT
+OPS_DEPLOY_EVENTS=$(mktemp "$state/events.XXXXXXXX")
+export OPS_DEPLOY_EVENTS
+trap 'rm -f -- "$log" "$status" "$OPS_DEPLOY_EVENTS"' EXIT
 result=0
 timeout 30m bash /mnt/pool/ops/compose/agnes/host/compose-update.sh --sync >"$log" 2>&1 || result=$?
 mv -f -- "$log" "$state/last-run.log"
@@ -24,5 +26,5 @@ mv -f -- "$status" "$state/status"
 notify=success
 if ((result)); then notify=failed; fi
 bash /mnt/pool/ops/tools/deploy-notify.sh Agnes "$notify" \
-  /mnt/pool/ops-tools/compose-sync/webhook "$state/notify" >>"$state/last-run.log" 2>&1 || true
+  /mnt/pool/ops-tools/compose-sync/webhook "$state/notify" "$OPS_DEPLOY_EVENTS" >>"$state/last-run.log" 2>&1 || true
 exit "$result"

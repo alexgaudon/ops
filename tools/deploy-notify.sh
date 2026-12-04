@@ -1,9 +1,9 @@
 #!/bin/bash
-# Send one Discord alert per incident. Never log the webhook or response body.
+# Summarize deploys in Discord. Never log the webhook or response body.
 set -euo pipefail
 umask 077
-[[ $# == 4 ]] || exit 2
-host=$1 result=$2 secret=$3 state=$4
+[[ $# -ge 4 && $# -le 5 ]] || exit 2
+host=$1 result=$2 secret=$3 state=$4 events=${5:-/dev/null}
 case $host in
   Apophis) logs='journalctl -u ops-compose-sync.service' ;;
   Agnes) logs='/mnt/pool/ops-tools/compose-sync/last-run.log' ;;
@@ -12,12 +12,24 @@ esac
 install -d -m 700 "$state"
 exec 9>"$state/notify.lock"
 flock 9
+if [[ $result == systemd ]]; then
+  result=failed
+  if [[ ${SERVICE_RESULT:-} == success ]]; then result=success; fi
+fi
+rows=
+if [[ -f $events ]]; then
+  while IFS=' ' read -r outcome stack revision extra; do
+    [[ $outcome == deployed || $outcome == failed ]] || continue
+    [[ $stack =~ ^[a-z0-9-]{1,40}$ && $revision =~ ^[0-9a-f]{7,12}$ && -z $extra ]] || continue
+    rows+="\\n- \`$stack\`: $outcome (\`$revision\`)"
+  done < "$events"
+fi
 case $result in
-  success) rm -f -- "$state/notified"; exit 0 ;;
+  success) rm -f -- "$state/notified"; [[ -n $rows ]] || exit 0 ;;
   failed|test) ;;
   *) exit 2 ;;
 esac
-[[ $result == test || ! -e $state/notified ]] || exit 0
+[[ $result != failed || -n $rows || ! -e $state/notified ]] || exit 0
 if [[ ! -r $secret ]]; then
   echo 'Deploy alert: webhook not configured' >&2
   exit 1
@@ -28,7 +40,10 @@ if [[ ! $webhook =~ ^https://discord\.com/api/webhooks/[0-9]+/[a-zA-Z0-9_-]+$ ]]
   exit 1
 fi
 if [[ $result == test ]]; then
-  message="Test: $host can send deployment alerts. No deployment failed."
+  message="**$host deploy summary (test)**$rows\\nNo stack was changed."
+elif [[ -n $rows ]]; then
+  message="**$host deploy summary**$rows"
+  if [[ $result == failed ]]; then message+="\\nRun failed; check \`$logs\`."; fi
 else
   message="**$host automatic deploy failed.** Check \`$logs\` on $host. Pending changes will retry."
 fi
@@ -38,4 +53,4 @@ if ! printf 'url = "%s"\n' "$webhook" | curl --disable --config - --silent --fai
   echo 'Deploy alert: Discord delivery failed; will retry on next deploy failure' >&2
   exit 1
 fi
-if [[ $result == failed ]]; then : > "$state/notified"; fi
+if [[ $result == failed && -z $rows ]]; then : > "$state/notified"; fi
