@@ -1,0 +1,26 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["schedule:weekly"],
+  "enabledManagers": ["docker-compose", "dockerfile", "terraform"],
+  "dependencyDashboard": { "enabled": true },
+  "prConcurrentLimit": 3,
+  "automerge": false,
+  "packageRules": [
+    {
+      "description": "Leave first-party releases to Watchtower and skip locally built images",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/alexgaudon/**", "caddy-dns", "caddy-internal", "preview-registry"],
+      "enabled": false
+    },
+    {
+      "description": "Wait until a release tag has been verified for digest-only image pins",
+      "matchDatasources": ["docker"],
+      "matchJsonata": ["$exists(currentDigest) and $not($exists(currentValue))"],
+      "enabled": false
+    },
+    {
+      "matchDatasources": ["terraform-provider", "terraform-module"],
+      "registryUrls": ["https://registry.opentofu.org"]
+    }
+  ]
+}
