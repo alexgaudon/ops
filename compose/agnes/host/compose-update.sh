@@ -10,7 +10,8 @@ mode=check
 case ${1-} in
   --check) shift ;;
   --apply) mode=apply; shift ;;
-  --help) echo 'Usage: compose-update [--check|--apply] [stack]'; exit 0 ;;
+  --sync) mode=sync; shift; [[ $# == 0 ]] || exit 2 ;;
+  --help) echo 'Usage: compose-update [--check|--apply] [stack] | compose-update --sync'; exit 0 ;;
   --*) echo 'Unknown option' >&2; exit 2 ;;
 esac
 [[ $# -le 1 ]] || { echo 'Specify at most one stack' >&2; exit 2; }
@@ -42,51 +43,106 @@ flock -n 9 || { echo 'Another deployment/check is running' >&2; exit 1; }
 if [[ $mode = apply ]]; then
   git pull --ff-only origin main
 fi
+if [[ $mode = sync ]]; then
+  export GIT_TERMINAL_PROMPT=0
+  git fetch --quiet origin main
+  target=$(git rev-parse FETCH_HEAD)
+  git merge-base --is-ancestor HEAD "$target" || {
+    echo 'Refusing to sync a divergent checkout' >&2; exit 1;
+  }
+  stacks=()
+  pending=()
+  for stack in "${managed[@]}"; do
+    # The separately installed multihost overlay needs a paired deploy.
+    [[ $stack != dozzle-jellyfin ]] || continue
+    ref=refs/deploy/agnes/$stack
+    deployed=$(git rev-parse --verify -q "$ref") || continue
+    git merge-base --is-ancestor "$deployed" "$target" || {
+      echo "$stack: deployed ref diverged from main" >&2; exit 1;
+    }
+    if ! git diff --quiet "$deployed" "$target" -- "compose/agnes/$stack/"; then
+      stacks+=("$stack")
+      pending+=("$deployed")
+    fi
+  done
+  ((${#stacks[@]})) || exit 0
+  # Other stacks can have live bind mounts into the shared checkout.
+  excludes=(':(exclude)compose/agnes/host/' ':(exclude)compose/agnes/dozzle-jellyfin/')
+  for stack in "${stacks[@]}"; do excludes+=(":(exclude)compose/agnes/$stack/"); done
+  if ! git diff --quiet HEAD "$target" -- compose/agnes/ "${excludes[@]}"; then
+    echo 'Unenrolled Agnes files also changed; review before advancing the shared checkout' >&2
+    exit 1
+  fi
+  git merge --quiet --ff-only "$target"
+fi
 printf 'Mode: %s; checkout: %s\n' "$mode" "$(git rev-parse --short HEAD)"
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 
-# Prepare and validate everything before changing environment files or services.
-for stack in "${stacks[@]}"; do
+prepare() {
+  local stack=$1 dir containers
   dir="$repo/compose/agnes/$stack"
-  [[ -f $dir/compose.yaml ]] || { echo "$stack: missing definition" >&2; exit 1; }
+  [[ -f $dir/compose.yaml ]] || { echo "$stack: missing definition" >&2; return 1; }
   if [[ -f $dir/secrets.env ]]; then
-    "$sops" decrypt "$dir/secrets.env" > "$work/$stack.env"
+    "$sops" decrypt "$dir/secrets.env" > "$work/$stack.env" || return 1
   elif [[ -f $dir/.env ]]; then
-    cp "$dir/.env" "$work/$stack.env"
+    cp "$dir/.env" "$work/$stack.env" || return 1
   else
-    : > "$work/$stack.env"
+    : > "$work/$stack.env" || return 1
   fi
   # Never print rendered configuration: it contains environment secrets.
-  (cd "$dir" && docker compose --env-file "$work/$stack.env" config --quiet)
-  containers=$(cd "$dir" && docker compose --env-file "$work/$stack.env" ps -a -q)
+  (cd "$dir" && docker compose --env-file "$work/$stack.env" config --quiet) || return 1
+  containers=$(cd "$dir" && docker compose --env-file "$work/$stack.env" ps -a -q) || return 1
   [[ -n $containers ]] || {
-    echo "$stack: no existing containers; initial deployments require separate approval" >&2; exit 1;
+    echo "$stack: no existing containers; initial deployments require separate approval" >&2; return 1;
   }
   echo "$stack: configuration valid; existing project found"
-done
+}
 
-if [[ $mode = check ]]; then
-  echo 'Check complete. No Git pull, image pull, environment replacement, or container update performed.'
-  exit 0
-fi
-
-for stack in "${stacks[@]}"; do
+apply_stack() {
+  local stack=$1 dir envtmp
+  local up=(-d --no-build --pull never --wait --wait-timeout 120)
+  [[ $mode != sync ]] || up+=(--force-recreate)
   dir="$repo/compose/agnes/$stack"
   if [[ -f $dir/secrets.env ]]; then
     # Rename on the destination filesystem so publication is atomic.
-    envtmp=$(mktemp "$dir/.env.XXXXXXXX")
+    envtmp=$(mktemp "$dir/.env.XXXXXXXX") || return 1
     if ! install -m 600 "$work/$stack.env" "$envtmp" || ! mv -f -- "$envtmp" "$dir/.env"; then
       rm -f -- "$envtmp"
-      exit 1
+      return 1
     fi
   fi
   echo "$stack: pulling images and applying (containers may be recreated)"
   (
-    cd "$dir"
-    docker compose --env-file "$work/$stack.env" pull --quiet
-    docker compose --env-file "$work/$stack.env" up -d --no-build --pull never --wait --wait-timeout 120
-    docker compose --env-file "$work/$stack.env" ps
+    cd "$dir" &&
+      docker compose --env-file "$work/$stack.env" pull --quiet &&
+      docker compose --env-file "$work/$stack.env" up "${up[@]}" &&
+      docker compose --env-file "$work/$stack.env" ps
   )
+}
+
+if [[ $mode = sync ]]; then
+  failed=0
+  for i in "${!stacks[@]}"; do
+    stack=${stacks[i]}
+    if prepare "$stack" && apply_stack "$stack" &&
+       git update-ref "refs/deploy/agnes/$stack" "$target" "${pending[i]}"; then
+      echo "$stack: deployed ${target:0:7}"
+    else
+      echo "$stack: deploy failed; will retry" >&2
+      failed=1
+    fi
+  done
+  exit "$failed"
+fi
+
+# Validate everything before changing environment files or services.
+for stack in "${stacks[@]}"; do prepare "$stack"; done
+if [[ $mode = check ]]; then
+  echo 'Check complete. No Git pull, image pull, environment replacement, or container update performed.'
+  exit 0
+fi
+for stack in "${stacks[@]}"; do
+  apply_stack "$stack"
 done
 echo 'Selected stacks applied successfully.'

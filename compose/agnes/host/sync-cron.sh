@@ -1,0 +1,24 @@
+#!/bin/bash
+# Run from a root TrueNAS Cron Job; state and logs live on the data pool.
+set -euo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+umask 077
+state=/mnt/pool/ops-tools/compose-sync
+install -d -m 700 "$state"
+exec 8>"$state/cron.lock"
+flock -n 8 || exit 0
+log=$(mktemp "$state/log.XXXXXXXX")
+status=$(mktemp "$state/status.XXXXXXXX")
+trap 'rm -f -- "$log" "$status"' EXIT
+result=0
+timeout 30m bash /mnt/pool/ops/compose/agnes/host/compose-update.sh --sync >"$log" 2>&1 || result=$?
+mv -f -- "$log" "$state/last-run.log"
+if ((result)); then
+  # Preserve the incident ID across consecutive retries.
+  incident=$(awk '$1 == "failed" {print $2}' "$state/status" 2>/dev/null || true)
+  printf 'failed %s\n' "${incident:-$(date +%s)}" > "$status"
+else
+  printf 'ok\n' > "$status"
+fi
+mv -f -- "$status" "$state/status"
+exit "$result"
