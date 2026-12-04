@@ -9,6 +9,8 @@ case "$#:${1-}" in
   *) echo 'Usage: compose-update [--reload-caddy|--previews]' >&2; exit 2 ;;
 esac
 cd /srv/compose
+exec 9>"$(git rev-parse --absolute-git-dir)/apophis-compose.lock"
+flock -n 9 || { echo 'Another Apophis Compose update is running' >&2; exit 1; }
 git pull --ff-only
 if [ "${1-}" = --reload-caddy ]; then
   exec bash compose/apophis/host/caddy-reload.sh

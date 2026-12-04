@@ -1,0 +1,11 @@
+[Unit]
+Description=Deploy changed allowlisted Apophis Compose stacks
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ops-compose-sync
+TimeoutStartSec=10min
+Environment=GIT_TERMINAL_PROMPT=0
