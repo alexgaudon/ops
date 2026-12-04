@@ -1,0 +1,9 @@
+[Unit]
+Description=Check Git main for coordinated Dozzle image updates
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=5min
+
+[Install]
+WantedBy=timers.target
