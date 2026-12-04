@@ -35,7 +35,7 @@ services:
           create_host_path: false
 
   flaresolverr:
-    image: ghcr.io/flaresolverr/flaresolverr@sha256:c80ae007ce2ccdcd217a12426e4f039ef763ff90738c808d38810c3e59323767
+    image: ghcr.io/flaresolverr/flaresolverr:v3.5.2@sha256:c80ae007ce2ccdcd217a12426e4f039ef763ff90738c808d38810c3e59323767
     container_name: flaresolverr
     restart: unless-stopped
     environment:
@@ -47,7 +47,7 @@ services:
       - "8191:8191"
 
   jdownloader-2:
-    image: jlesage/jdownloader-2@sha256:bd6cd2fdc72818f30207e677b33cd7f1b425048c4e7132624e541e99f992be4c
+    image: jlesage/jdownloader-2:v26.09.1@sha256:bd6cd2fdc72818f30207e677b33cd7f1b425048c4e7132624e541e99f992be4c
     container_name: jdownloader2
     network_mode: service:dlvpn
     volumes:
@@ -63,7 +63,7 @@ services:
           create_host_path: false
 
   rdt:
-    image: rogerfar/rdtclient@sha256:647db1c0040b1b28bb0e874fd2b58e315c52004c0c27d24e0e0b9be7f6d92469
+    image: rogerfar/rdtclient:2.0.142@sha256:647db1c0040b1b28bb0e874fd2b58e315c52004c0c27d24e0e0b9be7f6d92469
     container_name: rdt
     restart: unless-stopped
     network_mode: service:dlvpn
@@ -88,7 +88,7 @@ services:
           create_host_path: false
 
   sabnzbd:
-    image: lscr.io/linuxserver/sabnzbd@sha256:4f7ee6c53834bc336365bd0a7c35f4fc870156a72d33a334753010258aa077a4
+    image: lscr.io/linuxserver/sabnzbd:5.1.3-ls274@sha256:4f7ee6c53834bc336365bd0a7c35f4fc870156a72d33a334753010258aa077a4
     container_name: sabnzbd
     restart: unless-stopped
     environment:
@@ -110,7 +110,7 @@ services:
           create_host_path: false
 
   transmission:
-    image: lscr.io/linuxserver/transmission@sha256:4813745e2c721997d8849f5718786fd4406b3c656fbef479f87a161e51383cbd
+    image: lscr.io/linuxserver/transmission:4.1.3-r0-ls363@sha256:4813745e2c721997d8849f5718786fd4406b3c656fbef479f87a161e51383cbd
     container_name: transmission
     restart: unless-stopped
     network_mode: service:dlvpn

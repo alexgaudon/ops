@@ -19,6 +19,26 @@
       "enabled": false
     },
     {
+      "description": "Track LinuxServer stable image builds without matching development tags",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["lscr.io/linuxserver/bazarr", "lscr.io/linuxserver/prowlarr", "lscr.io/linuxserver/radarr", "lscr.io/linuxserver/sonarr", "lscr.io/linuxserver/sabnzbd"],
+      "versioning": "regex:^v?(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:\\.(?<build>\\d+))?-ls(?<revision>\\d+)$"
+    },
+    {
+      "description": "Track Transmission's Alpine package and LinuxServer build numbers",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["lscr.io/linuxserver/transmission"],
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-r(?<build>\\d+)-ls(?<revision>\\d+)$"
+    },
+    {
+      "description": "PostgreSQL major upgrades need a database migration",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres"],
+      "matchFileNames": ["compose/agnes/nas-media/compose.yaml"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
       "matchDatasources": ["terraform-provider", "terraform-module"],
       "registryUrls": ["https://registry.opentofu.org"]
     }
