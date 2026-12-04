@@ -23,10 +23,14 @@ class ComposeSyncTest(unittest.TestCase):
         self.git(self.remote, "config", "user.name", "Test")
         self.git(self.remote, "config", "user.email", "test@example.org")
         self.commit("compose/apophis/home/compose.yaml", "baseline")
+        self.commit("compose/apophis/caddy-traffic/compose.yaml", "traffic baseline")
+        self.commit("compose/apophis/not-running/compose.yaml", "unstarted baseline")
         self.live = root / "live"
         self.git(root, "clone", "-q", str(self.remote), str(self.live))
         self.baseline = self.git(self.live, "rev-parse", "HEAD")
         self.git(self.live, "update-ref", REF, self.baseline)
+        self.traffic_ref = "refs/deploy/apophis/caddy-traffic"
+        self.git(self.live, "update-ref", self.traffic_ref, self.baseline)
         self.log = root / "docker.log"
         bin_dir = root / "bin"
         bin_dir.mkdir()
@@ -34,8 +38,12 @@ class ComposeSyncTest(unittest.TestCase):
             "flock": "exit 0",
             "docker": 'echo "$*" >> "$DOCKER_LOG"\n'
                       'case " $* " in\n'
-                      '  *" ps "*) [ "$STOPPED" = 1 ] || echo container ;;\n'
-                      '  *" up "*) [ "$FAIL_UP" != 1 ] ;;\n'
+                      '  " ps -a "*) for stack in home caddy-traffic; do\n'
+                      '    [ "$ABSENT" != "$stack" ] || continue\n'
+                      '    dir="$APOPHIS_COMPOSE_ROOT/compose/apophis/$stack"\n'
+                      '    echo "$stack|$dir|$dir/compose.yaml"\n'
+                      '  done ;;\n'
+                      '  *" up "*) case " $* " in *" -p $FAIL_UP "*) exit 1;; esac ;;\n'
                       'esac',
         }.items():
             executable = bin_dir / name
@@ -43,7 +51,7 @@ class ComposeSyncTest(unittest.TestCase):
             executable.chmod(0o755)
         self.env = dict(os.environ, PATH=f"{bin_dir}:{os.environ['PATH']}",
                         APOPHIS_COMPOSE_ROOT=str(self.live), DOCKER_LOG=str(self.log),
-                        STOPPED="0", FAIL_UP="0")
+                        ABSENT="", FAIL_UP="0")
 
     def commit(self, name, data):
         path = self.remote / name
@@ -59,7 +67,7 @@ class ComposeSyncTest(unittest.TestCase):
 
     def test_failed_deploy_retries_after_git_already_advanced(self):
         target = self.commit("compose/apophis/home/compose.yaml", "update")
-        self.assertNotEqual(self.sync(FAIL_UP="1").returncode, 0)
+        self.assertNotEqual(self.sync(FAIL_UP="home").returncode, 0)
         self.assertEqual(self.git(self.live, "rev-parse", "HEAD"), target)
         self.assertEqual(self.git(self.live, "rev-parse", REF), self.baseline)
         self.assertEqual(self.sync().returncode, 0)
@@ -68,15 +76,28 @@ class ComposeSyncTest(unittest.TestCase):
         self.assertEqual(self.sync().returncode, 0)
         self.assertEqual(self.log.read_text().count(" up "), 2)
 
-    def test_stopped_stack_stays_stopped(self):
+    def test_stack_with_no_containers_is_skipped(self):
         self.commit("compose/apophis/home/compose.yaml", "update")
-        self.assertEqual(self.sync(STOPPED="1").returncode, 0)
+        self.assertEqual(self.sync(ABSENT="home").returncode, 0)
         self.assertNotIn(" up ", self.log.read_text())
         self.assertEqual(self.git(self.live, "rev-parse", REF), self.baseline)
 
-    def test_other_stack_files_not_advanced(self):
+    def test_one_stack_failure_does_not_retry_successful_stack(self):
         self.commit("compose/apophis/home/compose.yaml", "update")
-        self.commit("compose/apophis/caddy/compose.yaml", "another stack")
+        target = self.commit("compose/apophis/caddy-traffic/compose.yaml", "dashboard update")
+        self.assertNotEqual(self.sync(FAIL_UP="home").returncode, 0)
+        self.assertEqual(self.git(self.live, "rev-parse", REF), self.baseline)
+        self.assertEqual(self.git(self.live, "rev-parse", self.traffic_ref), target)
+        self.assertEqual(self.sync().returncode, 0)
+        self.assertEqual(self.log.read_text().count(" up "), 3)
+
+    def test_unstarted_stack_is_not_deployed(self):
+        self.commit("compose/apophis/not-running/compose.yaml", "unstarted update")
+        self.assertEqual(self.sync().returncode, 0)
+        self.assertNotIn(" up ", self.log.read_text())
+
+    def test_missing_live_baseline_blocks_checkout(self):
+        self.git(self.live, "update-ref", "-d", self.traffic_ref)
+        self.commit("compose/apophis/home/compose.yaml", "update")
         self.assertNotEqual(self.sync().returncode, 0)
-        self.assertFalse(self.log.exists())
         self.assertEqual(self.git(self.live, "rev-parse", "HEAD"), self.baseline)
