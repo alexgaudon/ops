@@ -1,7 +1,7 @@
 # Docker event alerts on Apophis
 
 This monitor reports container exits and restarts to the existing Discord
-webhook. It does not replace the host's deploy summary. Normal deploys can
+event webhook. It does not replace the host's deploy summary. Normal deploys can
 also generate container events. Do not use this monitor as an uptime check:
 the pinned upstream build does not normalize Docker's health-status events.
 

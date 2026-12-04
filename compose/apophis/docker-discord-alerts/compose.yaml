@@ -13,11 +13,11 @@ services:
       - /bin/sh
       - -ec
       - |
-        DISCORD_WEBHOOK_URL=$$(cat /run/secrets/deploy-webhook)
+        DISCORD_WEBHOOK_URL=$$(cat /run/secrets/events-webhook)
         test -n "$$DISCORD_WEBHOOK_URL"
         export DISCORD_WEBHOOK_URL
         exec python -B ./main.py
-    secrets: [deploy-webhook]
+    secrets: [events-webhook]
     environment:
       DOCKER_HOST: tcp://docker-api:2375
       EVENTS: die,restart
@@ -43,5 +43,5 @@ networks:
   outbound: {}
 
 secrets:
-  deploy-webhook:
-    file: /etc/ops-deploy/webhook
+  events-webhook:
+    file: /etc/ops-deploy/docker-events-webhook
