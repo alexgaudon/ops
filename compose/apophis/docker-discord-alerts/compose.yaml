@@ -1,0 +1,47 @@
+services:
+  monitor:
+    image: rycochet/docker-discord-alerts:latest@sha256:bbf7283263f287259172cae642f6ced99575182d259b1114cdb47c4fc96a713e
+    restart: unless-stopped
+    depends_on: [docker-api]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    # Upstream can include the webhook URL in request exception logs.
+    logging:
+      driver: none
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        DISCORD_WEBHOOK_URL=$$(cat /run/secrets/events-webhook)
+        test -n "$$DISCORD_WEBHOOK_URL"
+        export DISCORD_WEBHOOK_URL
+        exec python -B ./main.py
+    secrets: [events-webhook]
+    environment:
+      DOCKER_HOST: tcp://docker-api:2375
+      EVENTS: die,restart
+      CONTAINERS: '*,-docker-discord-alerts-monitor-1,-docker-discord-alerts-docker-api-1'
+      EXTRA: 'Host: Apophis'
+    networks: [docker-api, outbound]
+
+  docker-api:
+    image: haproxy:3.2-alpine@sha256:6e68cf7542cc9e23f052ce6bf95af9d3373685fe1f766caa58a6620188f34099
+    user: '0:0'
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    networks: [docker-api]
+
+networks:
+  docker-api:
+    internal: true
+  outbound: {}
+
+secrets:
+  events-webhook:
+    file: /etc/ops-deploy/docker-events-webhook
