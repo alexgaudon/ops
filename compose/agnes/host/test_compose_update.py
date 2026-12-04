@@ -54,7 +54,7 @@ class ComposeUpdateTests(unittest.TestCase):
         # macOS doesn't ship flock; a fake suffices for command-order tests.
         # Lock contention itself is tested against real flock on Agnes.
         lock = self.bin / "flock"
-        lock.write_text("#!/bin/sh\nexit 0\n")
+        lock.write_text('#!/bin/sh\nexit "${LOCK_RESULT:-0}"\n')
         lock.chmod(0o755)
         self.events = self.root / "events"
         self.env = dict(os.environ, PATH=f"{self.bin}:{os.environ['PATH']}",
@@ -165,6 +165,11 @@ class ComposeUpdateTests(unittest.TestCase):
         result = self.run_script("--sync", ENROLLED="paperless", CHANGED="paperless", UNENROLLED_CHANGE="1")
         self.assertEqual(result.returncode, 1)
         self.assertFalse(any(n == "git" and a[0] == "merge" for n, a, _ in self.calls()))
+        self.assertFalse(any(n == "docker" for n, _, _ in self.calls()))
+
+    def test_sync_reports_lock_contention_without_deploying(self):
+        result = self.run_script("--sync", LOCK_RESULT="75")
+        self.assertEqual(result.returncode, 75)
         self.assertFalse(any(n == "docker" for n, _, _ in self.calls()))
 
 

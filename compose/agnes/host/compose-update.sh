@@ -35,7 +35,12 @@ cd "$repo"
 [[ $(git branch --show-current) = main ]] || { echo 'Expected branch main' >&2; exit 1; }
 gitdir=$(git rev-parse --absolute-git-dir)
 exec 9>"$gitdir/agnes-compose-update.lock"
-flock -n 9 || { echo 'Another deployment/check is running' >&2; exit 1; }
+flock -n -E 75 9 || {
+  result=$?
+  if [[ $mode == sync && $result == 75 ]]; then exit 75; fi
+  echo 'Could not acquire deployment lock' >&2
+  exit 1
+}
 [[ -z $(git status --porcelain --untracked-files=no) ]] || {
   echo 'Tracked files have local changes; refusing to continue' >&2; exit 1;
 }
