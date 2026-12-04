@@ -14,6 +14,8 @@ export OPS_DEPLOY_EVENTS
 trap 'rm -f -- "$log" "$status" "$OPS_DEPLOY_EVENTS"' EXIT
 result=0
 timeout 30m bash /mnt/pool/ops/compose/agnes/host/compose-update.sh --sync >"$log" 2>&1 || result=$?
+# A scheduled run that overlaps maintenance did not attempt a deploy.
+if ((result == 75)); then exit 0; fi
 mv -f -- "$log" "$state/last-run.log"
 if ((result)); then
   # Preserve the incident ID across consecutive retries.

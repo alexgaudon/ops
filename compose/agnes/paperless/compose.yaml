@@ -19,5 +19,7 @@ services:
       - /mnt/pool/docker/paperless/consume:/usr/src/paperless/consume
     environment:
       PAPERLESS_REDIS: redis://broker:6379
+      PAPERLESS_SECRET_KEY: ${PAPERLESS_SECRET_KEY:?Set the Paperless secret key}
+      PAPERLESS_ALLOWED_HOSTS: paperless.amgau.xyz,paperless.internal.misery.systems,localhost,127.0.0.1
       PAPERLESS_URL: https://paperless.amgau.xyz
       PAPERLESS_CSRF_TRUSTED_ORIGINS: https://paperless.internal.misery.systems
