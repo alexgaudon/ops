@@ -54,7 +54,8 @@ deploy() (
   stack=$1
   cd "$root/compose/apophis/$stack" || return 1
   compose=(docker compose --project-directory "$PWD" -p "$stack" -f compose.yaml)
-  work=$(mktemp -d .sync.XXXXXXXX) || return 1
+  # The Caddy reload changes directory before the EXIT trap runs.
+  work=$(mktemp -d "$PWD/.sync.XXXXXXXX") || return 1
   trap 'rm -f -- "$work/env" "$work/ca"; rmdir -- "$work"' EXIT
   candidate=("${compose[@]}")
   if [[ -f secrets.env ]]; then

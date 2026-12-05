@@ -9,6 +9,7 @@ Type=oneshot
 RuntimeDirectory=ops-compose-sync
 RuntimeDirectoryMode=0700
 Environment=OPS_DEPLOY_EVENTS=/run/ops-compose-sync/events
+Environment=SOPS_AGE_KEY_FILE=/root/.config/sops/age/keys.txt
 ExecStartPre=/usr/bin/truncate -s 0 /run/ops-compose-sync/events
 ExecStart=/usr/local/sbin/ops-compose-sync
 ExecStopPost=-/bin/bash /usr/local/sbin/ops-deploy-notify Apophis systemd /etc/ops-deploy/webhook /var/lib/ops-deploy-notify /run/ops-compose-sync/events
