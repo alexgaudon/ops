@@ -1,7 +1,7 @@
 name: dozzle-agent
 services:
   agent:
-    image: amir20/dozzle:v11.6.0
+    image: amir20/dozzle:v11.6.1
     command: agent
     restart: unless-stopped
     environment:
