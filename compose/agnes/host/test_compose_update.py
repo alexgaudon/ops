@@ -30,6 +30,8 @@ if name == "git":
 elif name == "sops":
     if os.environ.get("FAIL_DECRYPT"): sys.exit(1)
     print("SECRET=test-value")
+elif name == "nft":
+    if os.environ.get("MISSING_FILTER"): sys.exit(1)
 elif name == "docker":
     if "config" in args and os.environ.get("FAIL_CONFIG"): sys.exit(1)
     if "--services" in args: print(os.environ.get("DOWNLOADER_SERVICES", "dlvpn\\ntransmission"))
@@ -49,7 +51,7 @@ class ComposeUpdateTests(unittest.TestCase):
         (self.repo / ".git").mkdir(parents=True)
         self.bin = self.root / "bin"
         self.bin.mkdir()
-        for name in ("git", "docker", "sops"):
+        for name in ("git", "docker", "sops", "nft"):
             executable = self.bin / name
             executable.write_text(FAKE)
             executable.chmod(0o755)
@@ -191,6 +193,22 @@ class ComposeUpdateTests(unittest.TestCase):
         result = self.run_script("--sync", LOCK_RESULT="75")
         self.assertEqual(result.returncode, 75)
         self.assertFalse(any(n == "docker" for n, _, _ in self.calls()))
+
+
+    def test_sync_deploys_enrolled_dozzle_only_with_filter(self):
+        self.add_stack("dozzle-jellyfin")
+        env = dict(ENROLLED="dozzle-jellyfin", CHANGED="dozzle-jellyfin")
+        result = self.run_script("--sync", MISSING_FILTER="1", **env)
+        self.assertIn("port filter is not loaded", result.stderr)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(any(n == "docker" and ("up" in a or "pull" in a)
+                             for n, a, _ in self.calls()))
+        self.assertFalse(any(n == "git" and a[0] == "update-ref" for n, a, _ in self.calls()))
+        result = self.run_script("--sync", **env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(any(n == "docker" and "up" in a for n, a, _ in self.calls()))
+        self.assertTrue(any(n == "git" and a[:2] == ["update-ref", "refs/deploy/agnes/dozzle-jellyfin"]
+                            for n, a, _ in self.calls()))
 
 
 if __name__ == "__main__":

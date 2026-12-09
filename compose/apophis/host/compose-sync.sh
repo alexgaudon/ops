@@ -54,6 +54,10 @@ deploy() (
   stack=$1
   cd "$root/compose/apophis/$stack" || return 1
   compose=(docker compose --project-directory "$PWD" -p "$stack" -f compose.yaml)
+  if [[ $stack == dozzle-agent ]] && ! nft list table inet dozzle_agent >/dev/null; then
+    echo "$stack: Dozzle agent port filter is not loaded" >&2
+    return 1
+  fi
   # The Caddy reload changes directory before the EXIT trap runs.
   work=$(mktemp -d "$PWD/.sync.XXXXXXXX") || return 1
   trap 'rm -f -- "$work/env" "$work/ca"; rmdir -- "$work"' EXIT

@@ -6,8 +6,8 @@ A merge approves deployment, including for stateful stacks. A stopped project
 with existing containers can be started by a change. The timer does not create
 new projects, remove volumes, or remove orphaned containers.
 
-Dozzle's agent uses a separate installed config and isn't managed by this
-timer. Agnes, OpenTofu, and Renovate's PR merge policy are unchanged.
+The Dozzle agent uses this timer after its Compose project is enrolled. Its
+port filter remains a separate systemd unit.
 
 Each project has a `refs/deploy/apophis/<stack>` ref. Before replacing the pilot,
 verify and seed each existing project's actual deployed baseline, not necessarily
