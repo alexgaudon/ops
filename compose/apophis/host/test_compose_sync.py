@@ -25,6 +25,7 @@ class ComposeSyncTest(unittest.TestCase):
         self.commit("compose/apophis/home/compose.yaml", "baseline")
         self.commit("compose/apophis/caddy-traffic/compose.yaml", "traffic baseline")
         self.commit("compose/apophis/not-running/compose.yaml", "unstarted baseline")
+        self.commit("compose/apophis/dozzle-agent/compose.yaml", "agent baseline")
         self.live = root / "live"
         self.git(root, "clone", "-q", str(self.remote), str(self.live))
         self.baseline = self.git(self.live, "rev-parse", "HEAD")
@@ -36,9 +37,10 @@ class ComposeSyncTest(unittest.TestCase):
         bin_dir.mkdir()
         for name, body in {
             "flock": "exit 0",
+            "nft": 'test "$*" = "list table inet dozzle_agent" && [ "$MISSING_FILTER" = 0 ]',
             "docker": 'echo "$*" >> "$DOCKER_LOG"\n'
                       'case " $* " in\n'
-                      '  " ps -a "*) for stack in home caddy-traffic; do\n'
+                      '  " ps -a "*) for stack in home caddy-traffic $EXTRA_STACK; do\n'
                       '    [ "$ABSENT" != "$stack" ] || continue\n'
                       '    dir="$APOPHIS_COMPOSE_ROOT/compose/apophis/$stack"\n'
                       '    echo "$stack|$dir|$dir/compose.yaml"\n'
@@ -51,7 +53,7 @@ class ComposeSyncTest(unittest.TestCase):
             executable.chmod(0o755)
         self.env = dict(os.environ, PATH=f"{bin_dir}:{os.environ['PATH']}",
                         APOPHIS_COMPOSE_ROOT=str(self.live), DOCKER_LOG=str(self.log),
-                        ABSENT="", FAIL_UP="0")
+                        ABSENT="", FAIL_UP="0", EXTRA_STACK="", MISSING_FILTER="0")
 
     def commit(self, name, data):
         path = self.remote / name
@@ -101,3 +103,16 @@ class ComposeSyncTest(unittest.TestCase):
         self.commit("compose/apophis/home/compose.yaml", "update")
         self.assertNotEqual(self.sync().returncode, 0)
         self.assertEqual(self.git(self.live, "rev-parse", "HEAD"), self.baseline)
+
+    def test_dozzle_agent_waits_for_filter_before_deploying(self):
+        ref = "refs/deploy/apophis/dozzle-agent"
+        self.git(self.live, "update-ref", ref, self.baseline)
+        target = self.commit("compose/apophis/dozzle-agent/compose.yaml", "agent update")
+        result = self.sync(EXTRA_STACK="dozzle-agent", MISSING_FILTER="1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("port filter is not loaded", result.stderr)
+        self.assertNotIn(" pull ", self.log.read_text())
+        self.assertEqual(self.git(self.live, "rev-parse", ref), self.baseline)
+        self.assertEqual(self.sync(EXTRA_STACK="dozzle-agent").returncode, 0)
+        self.assertIn("-p dozzle-agent -f compose.yaml up ", self.log.read_text())
+        self.assertEqual(self.git(self.live, "rev-parse", ref), target)

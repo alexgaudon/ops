@@ -58,8 +58,6 @@ if [[ $mode = sync ]]; then
   stacks=()
   pending=()
   for stack in "${managed[@]}"; do
-    # The separately installed multihost overlay needs a paired deploy.
-    [[ $stack != dozzle-jellyfin ]] || continue
     ref=refs/deploy/agnes/$stack
     deployed=$(git rev-parse --verify -q "$ref") || continue
     git merge-base --is-ancestor "$deployed" "$target" || {
@@ -72,7 +70,7 @@ if [[ $mode = sync ]]; then
   done
   ((${#stacks[@]})) || exit 0
   # Other stacks can have live bind mounts into the shared checkout.
-  excludes=(':(exclude)compose/agnes/host/' ':(exclude)compose/agnes/dozzle-jellyfin/')
+  excludes=(':(exclude)compose/agnes/host/')
   for stack in "${stacks[@]}"; do excludes+=(":(exclude)compose/agnes/$stack/"); done
   if ! git diff --quiet HEAD "$target" -- compose/agnes/ "${excludes[@]}"; then
     echo 'Unenrolled Agnes files also changed; review before advancing the shared checkout' >&2
@@ -123,6 +121,10 @@ apply_stack() {
   local up=(-d --no-build --pull never --wait --wait-timeout 120)
   [[ $mode != sync ]] || up+=(--force-recreate)
   dir="$repo/compose/agnes/$stack"
+  if [[ $stack == dozzle-jellyfin ]] && ! nft list table inet dozzle_hub >/dev/null; then
+    echo "$stack: Dozzle hub port filter is not loaded" >&2
+    return 1
+  fi
   if [[ -f $dir/secrets.env ]]; then
     # Rename on the destination filesystem so publication is atomic.
     envtmp=$(mktemp "$dir/.env.XXXXXXXX") || return 1

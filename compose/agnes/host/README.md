@@ -133,9 +133,9 @@ minutes. Keep the cron configuration in TrueNAS so it survives upgrades.
 
 An enrolled stack's merge is its deployment approval. Successful stacks
 advance independently; failed ones retry. The shared checkout will not
-advance across changes to other Agnes stacks, apart from the separately
-installed Dozzle overlay. Don't enroll Paperless at the current `main` until
-its pending major upgrade has been backed up, deployed, and checked.
+advance across changes to other Agnes stacks. Don't enroll Paperless at the
+current `main` until its pending major upgrade has been backed up, deployed,
+and checked.
 
 Disable the TrueNAS Cron Job to pause the rollout. The last run's log and
 status are private under `/mnt/pool/ops-tools/compose-sync`. Provision a
