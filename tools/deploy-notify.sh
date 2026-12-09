@@ -20,9 +20,13 @@ fi
 rows=
 if [[ -f $events ]]; then
   while IFS=' ' read -r outcome stack revision extra; do
-    [[ $outcome == deployed || $outcome == failed ]] || continue
+    case $outcome in
+      deployed) icon=✅ ;;
+      failed) icon=❌ ;;
+      *) continue ;;
+    esac
     [[ $stack =~ ^[a-z0-9-]{1,40}$ && $revision =~ ^[0-9a-f]{7,12}$ && -z $extra ]] || continue
-    rows+="\\n- \`$stack\`: $outcome (\`$revision\`)"
+    rows+="\\n- $icon \`$stack\`: $outcome (\`$revision\`)"
   done < "$events"
 fi
 case $result in
@@ -44,9 +48,9 @@ if [[ $result == test ]]; then
   message="**$host deploy summary (test)**$rows\\nNo stack was changed."
 elif [[ -n $rows ]]; then
   message="**$host deploy summary**$rows"
-  if [[ $result == failed ]]; then message+="\\nRun failed; check \`$logs\`."; fi
+  if [[ $result == failed ]]; then message+="\\n❌ Run failed; check \`$logs\`."; fi
 else
-  message="**$host automatic deploy failed.** Check \`$logs\` on $host. Pending changes will retry."
+  message="❌ **$host automatic deploy failed.** Check \`$logs\` on $host. Pending changes will retry."
 fi
 if ! printf 'url = "%s"\n' "$webhook" | curl --disable --config - --silent --fail \
   --max-time 10 --proto '=https' --output /dev/null --header 'Content-Type: application/json' \
