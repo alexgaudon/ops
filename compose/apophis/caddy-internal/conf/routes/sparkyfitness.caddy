@@ -1,0 +1,3 @@
+sparkyfitness.internal.misery.systems {
+	import lan_app_proxy sparkyfitness-frontend:80
+}

@@ -18,11 +18,14 @@ services:
         gw_priority: 1
       preview-control: {}
       preview-lookup: {}
+      sparkyfitness-ingress: {}
 
 networks:
   preview-control:
     external: true
   preview-lookup:
+    external: true
+  sparkyfitness-ingress:
     external: true
 
 volumes:
