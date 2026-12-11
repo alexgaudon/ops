@@ -1,0 +1,27 @@
+services:
+  wow-prof-tracker:
+    image: ghcr.io/alexgaudon/wow-prof-tracker:latest
+    container_name: wow-prof-tracker
+    restart: unless-stopped
+    # The GHCR package is private, so the image is side-loaded on the host.
+    # Switch to `always` once the package is public or the host is logged in.
+    pull_policy: never
+    environment:
+      DATABASE_PATH: /data/bot.db
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        DISCORD_TOKEN=$$(cat /run/secrets/discord-token)
+        export DISCORD_TOKEN
+        exec wow-prof-tracker
+    secrets:
+      - discord-token
+    volumes:
+      - ./data:/data
+    security_opt:
+      - no-new-privileges:true
+
+secrets:
+  discord-token:
+    file: /etc/ops-deploy/wow-prof-tracker-token
