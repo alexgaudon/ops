@@ -46,7 +46,7 @@ key is stored privately at `/mnt/pool/ops-tools/sops/age/keys.txt`, outside Git.
 `SOPS_AGE_KEY_FILE` overrides that key location. Both live on the data pool so
 the helper doesn't depend on packages or secrets installed in the TrueNAS OS.
 
-Only these existing projects are managed: downloader, dozzle-jellyfin,
+Only these existing projects are managed: docker-discord-alerts, downloader, dozzle-jellyfin,
 jellyfin-prod, nas-media, paperless, syncthing, windows1, and windows2.
 TrueNAS apps and Dockge projects are excluded. A project without existing
 containers is rejected. Stopped existing containers can be started by `--apply`.

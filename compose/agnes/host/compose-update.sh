@@ -17,7 +17,7 @@ esac
 [[ $# -le 1 ]] || { echo 'Specify at most one stack' >&2; exit 2; }
 
 # Deliberately exclude TrueNAS apps and Dockge projects.
-managed=(downloader dozzle-jellyfin jellyfin-prod nas-media paperless syncthing windows1 windows2)
+managed=(docker-discord-alerts downloader dozzle-jellyfin jellyfin-prod nas-media paperless syncthing windows1 windows2)
 stacks=("${managed[@]}")
 if [[ $# = 1 ]]; then
   found=false

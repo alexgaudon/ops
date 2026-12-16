@@ -194,6 +194,16 @@ class ComposeUpdateTests(unittest.TestCase):
         self.assertEqual(result.returncode, 75)
         self.assertFalse(any(n == "docker" for n, _, _ in self.calls()))
 
+    def test_sync_deploys_enrolled_docker_discord_alerts(self):
+        stack = self.add_stack("docker-discord-alerts")
+        result = self.run_script("--sync", ENROLLED=stack.name, CHANGED=stack.name)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(any(n == "docker" and "up" in a and Path(cwd).resolve() == stack.resolve()
+                            for n, a, cwd in self.calls()))
+        self.assertIn(["update-ref", f"refs/deploy/agnes/{stack.name}",
+                       "next-release", "old-release"],
+                      [a for n, a, _ in self.calls() if n == "git"])
+
 
     def test_sync_deploys_enrolled_dozzle_only_with_filter(self):
         self.add_stack("dozzle-jellyfin")
