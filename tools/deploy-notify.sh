@@ -6,7 +6,7 @@ umask 077
 host=$1 result=$2 secret=$3 state=$4 events=${5:-/dev/null}
 case $host in
   Apophis) logs='journalctl -u ops-compose-sync.service' ;;
-  Agnes) logs='/mnt/pool/ops-tools/compose-sync/last-run.log' ;;
+  Agnes) logs='/mnt/pool/ops-tools/compose-sync/failures/' ;;
   *) exit 2 ;;
 esac
 # Only the scheduled fetch uses exit 69. Don't clear or open a Discord incident.

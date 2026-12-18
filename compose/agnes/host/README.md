@@ -120,7 +120,7 @@ archives private and outside any future commits.
 python3 -m unittest discover -s compose/agnes/host -p 'test_*.py' -v
 ```
 
-Tests use fake Git, Docker, and SOPS commands. They never connect to Agnes.
+Tests stub deployment commands and Discord delivery. They never connect to Agnes.
 
 ## Merge-to-deploy
 
@@ -138,9 +138,12 @@ current `main` until its pending major upgrade has been backed up, deployed,
 and checked.
 
 Disable the TrueNAS Cron Job to pause the rollout. The last run's log and
-status are private under `/mnt/pool/ops-tools/compose-sync`. Provision a
-Discord webhook URL in a root-owned, mode `0600` file named `webhook` in that
-directory, outside Git. Cron pushes one summary directly to Discord after a
+status are private under `/mnt/pool/ops-tools/compose-sync`. Each failed attempt
+also gets a root-only log under `failures/`, named with its UTC timestamp and
+exit code. Later retries and successful runs don't overwrite these logs. Cron
+removes failure logs after 14 days. Provision a Discord webhook URL in a
+root-owned, mode `0600` file named `webhook` in the state directory, outside Git.
+Cron pushes one summary directly to Discord after a
 deploy run, with the stacks attempted, their results, and the target revision.
 Successful no-op runs stay quiet. Git fetch connection failures go to the
 local log and retry on the next run without posting to Discord. Other fetch
