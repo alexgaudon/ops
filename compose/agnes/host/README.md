@@ -142,5 +142,6 @@ status are private under `/mnt/pool/ops-tools/compose-sync`. Provision a
 Discord webhook URL in a root-owned, mode `0600` file named `webhook` in that
 directory, outside Git. Cron pushes one summary directly to Discord after a
 deploy run, with the stacks attempted, their results, and the target revision.
-Successful no-op runs stay quiet. It does not send logs or require an SSH
-poller.
+Successful no-op runs stay quiet. Git fetch connection failures go to the
+local log and retry on the next run without posting to Discord. Other fetch
+errors still alert. The notifier never sends logs to Discord.

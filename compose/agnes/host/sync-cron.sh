@@ -17,6 +17,8 @@ timeout 30m bash /mnt/pool/ops/compose/agnes/host/compose-update.sh --sync >"$lo
 # A scheduled run that overlaps maintenance did not attempt a deploy.
 if ((result == 75)); then exit 0; fi
 mv -f -- "$log" "$state/last-run.log"
+# Unreachable Git remote: keep the log and leave any active incident intact.
+if ((result == 69)); then exit 0; fi
 if ((result)); then
   # Preserve the incident ID across consecutive retries.
   incident=$(awk '$1 == "failed" {print $2}' "$state/status" 2>/dev/null || true)

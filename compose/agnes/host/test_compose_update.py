@@ -7,6 +7,7 @@ import unittest
 
 
 SCRIPT = Path(__file__).with_name("compose-update.sh")
+FETCH = SCRIPT.resolve().parents[3] / "tools" / "deploy-fetch.sh"
 FAKE = '''#!/usr/bin/env python3
 import json, os, pathlib, sys
 name = pathlib.Path(sys.argv[0]).name
@@ -19,6 +20,9 @@ if name == "git":
     elif args == ["branch", "--show-current"]: print(os.environ.get("BRANCH", "main"))
     elif args[0] == "status": print(os.environ.get("DIRTY", ""), end="")
     elif args == ["rev-parse", "--short", "HEAD"]: print("abc1234")
+    elif args[0] == "fetch" and os.environ.get("FETCH_ERROR"):
+        print(os.environ["FETCH_ERROR"], file=sys.stderr)
+        sys.exit(128)
     elif args == ["rev-parse", "FETCH_HEAD"]: print("next-release")
     elif args[:3] == ["rev-parse", "--verify", "-q"]:
         if args[-1].rsplit("/", 1)[-1] not in os.environ.get("ENROLLED", "").split(): sys.exit(1)
@@ -49,6 +53,8 @@ class ComposeUpdateTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.repo = self.root / "repo"
         (self.repo / ".git").mkdir(parents=True)
+        (self.repo / "tools").mkdir()
+        (self.repo / "tools" / FETCH.name).write_bytes(FETCH.read_bytes())
         self.bin = self.root / "bin"
         self.bin.mkdir()
         for name in ("git", "docker", "sops", "nft"):
@@ -193,6 +199,20 @@ class ComposeUpdateTests(unittest.TestCase):
         result = self.run_script("--sync", LOCK_RESULT="75")
         self.assertEqual(result.returncode, 75)
         self.assertFalse(any(n == "docker" for n, _, _ in self.calls()))
+
+    def test_sync_reports_connection_failure_separately_from_other_fetch_errors(self):
+        prefix = "fatal: unable to access 'https://github.com/example/ops.git/': "
+        for error, status in [
+            (prefix + "Failed to connect to github.com port 443: Couldn't connect to server", 69),
+            (prefix + "Could not resolve host: github.com", 69),
+            (prefix + "The requested URL returned error: 403", 1),
+            ("fatal: couldn't find remote ref main", 1),
+        ]:
+            with self.subTest(error=error):
+                result = self.run_script("--sync", FETCH_ERROR=error)
+                self.assertEqual(result.returncode, status, result.stderr)
+                self.assertIn(error, result.stderr)
+        self.assertFalse(any(n == "docker" or "FETCH_HEAD" in a for n, a, _ in self.calls()))
 
     def test_sync_deploys_enrolled_docker_discord_alerts(self):
         stack = self.add_stack("docker-discord-alerts")

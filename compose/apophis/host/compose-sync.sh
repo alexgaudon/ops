@@ -2,12 +2,13 @@
 # Reconcile changed existing projects on Apophis. Installed outside the checkout.
 set -euo pipefail
 umask 077
+source "$(dirname -- "${BASH_SOURCE[0]}")/deploy-fetch.sh"
 cd "${APOPHIS_COMPOSE_ROOT:-/srv/compose}"
 root=$PWD
 gitdir=$(git rev-parse --absolute-git-dir)
 exec 9>"$gitdir/apophis-compose.lock"
 flock -n 9 || exit 0
-git fetch --quiet origin main
+deploy_fetch
 target=$(git rev-parse FETCH_HEAD)
 if [[ $(git symbolic-ref --quiet --short HEAD) != main ]] ||
    ! git diff --quiet HEAD -- || ! git merge-base --is-ancestor HEAD "$target"; then

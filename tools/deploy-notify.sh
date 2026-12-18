@@ -9,6 +9,11 @@ case $host in
   Agnes) logs='/mnt/pool/ops-tools/compose-sync/last-run.log' ;;
   *) exit 2 ;;
 esac
+# Only the scheduled fetch uses exit 69. Don't clear or open a Discord incident.
+if [[ $result == systemd && ${SERVICE_RESULT:-} == exit-code &&
+      ${EXIT_CODE:-} == exited && ${EXIT_STATUS:-} == 69 ]]; then
+  exit 0
+fi
 install -d -m 700 "$state"
 exec 9>"$state/notify.lock"
 flock 9

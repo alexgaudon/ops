@@ -1,11 +1,13 @@
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
 
 
 SCRIPT = Path(__file__).with_name("compose-sync.sh").resolve()
+TOOLS = SCRIPT.parents[3] / "tools"
 REF = "refs/deploy/apophis/home"
 
 
@@ -35,8 +37,19 @@ class ComposeSyncTest(unittest.TestCase):
         self.log = root / "docker.log"
         bin_dir = root / "bin"
         bin_dir.mkdir()
+        self.script = bin_dir / "ops-compose-sync"
+        shutil.copyfile(SCRIPT, self.script)
+        shutil.copyfile(TOOLS / "deploy-fetch.sh", bin_dir / "deploy-fetch.sh")
+        self.state = root / "notify"
+        self.secret = root / "webhook"
+        self.secret.write_text("https://discord.com/api/webhooks/123/test\n")
+        self.discord = root / "discord.log"
         for name, body in {
             "flock": "exit 0",
+            "git": 'if [ "$1" = fetch ] && [ -n "$FETCH_ERROR" ]; then\n'
+                   '  printf "%s\\n" "$FETCH_ERROR" >&2; exit 128\n'
+                   'fi\nexec "$REAL_GIT" "$@"',
+            "curl": 'printf "%s\\n" "$*" >> "$DISCORD_LOG"',
             "nft": 'test "$*" = "list table inet dozzle_agent" && [ "$MISSING_FILTER" = 0 ]',
             "docker": 'echo "$*" >> "$DOCKER_LOG"\n'
                       'case " $* " in\n'
@@ -53,6 +66,7 @@ class ComposeSyncTest(unittest.TestCase):
             executable.chmod(0o755)
         self.env = dict(os.environ, PATH=f"{bin_dir}:{os.environ['PATH']}",
                         APOPHIS_COMPOSE_ROOT=str(self.live), DOCKER_LOG=str(self.log),
+                        REAL_GIT=shutil.which("git"), FETCH_ERROR="", DISCORD_LOG=str(self.discord),
                         ABSENT="", FAIL_UP="0", EXTRA_STACK="", MISSING_FILTER="0")
 
     def commit(self, name, data):
@@ -64,8 +78,32 @@ class ComposeSyncTest(unittest.TestCase):
         return self.git(self.remote, "rev-parse", "HEAD")
 
     def sync(self, **env):
-        return subprocess.run(["bash", str(SCRIPT)], env=self.env | env,
+        return subprocess.run(["bash", str(self.script)], env=self.env | env,
                               capture_output=True, text=True)
+
+    def notify(self, status):
+        subprocess.run(["bash", str(TOOLS / "deploy-notify.sh"), "Apophis", "systemd",
+                        str(self.secret), str(self.state)], check=True,
+                       env=self.env | dict(SERVICE_RESULT="exit-code", EXIT_CODE="exited",
+                                           EXIT_STATUS=str(status)))
+
+    def test_connection_failure_stays_local_but_other_fetch_errors_alert(self):
+        error = "ssh: connect to host github.com port 22: Connection timed out"
+        result = self.sync(FETCH_ERROR=error)
+        self.assertEqual(result.returncode, 69)
+        self.assertIn(error, result.stderr)
+        self.notify(result.returncode)
+        self.assertFalse(self.discord.exists())
+
+        result = self.sync(FETCH_ERROR="git@github.com: Permission denied (publickey).")
+        self.assertEqual(result.returncode, 1)
+        self.notify(result.returncode)
+        self.assertIn("automatic deploy failed", self.discord.read_text())
+        self.notify(69)
+        self.notify(1)
+        self.assertEqual(len(self.discord.read_text().splitlines()), 1)
+        self.assertFalse(self.log.exists())
+        self.assertEqual(self.git(self.live, "rev-parse", REF), self.baseline)
 
     def test_failed_deploy_retries_after_git_already_advanced(self):
         target = self.commit("compose/apophis/home/compose.yaml", "update")

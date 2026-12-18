@@ -20,6 +20,7 @@ can change bind-mounted files before the corresponding project is reconciled.
 git update-ref "refs/deploy/apophis/$stack" "$verified_baseline_sha" ''
 
 # From the checkout, as root. The manual updater must already use the same lock.
+install -m 0644 tools/deploy-fetch.sh /usr/local/sbin/deploy-fetch.sh
 install -m 0755 compose/apophis/host/compose-sync.sh /usr/local/sbin/ops-compose-sync
 install -m 0755 tools/deploy-notify.sh /usr/local/sbin/ops-deploy-notify
 install -m 0644 compose/apophis/host/ops-compose-sync.{service,timer} /etc/systemd/system/
@@ -38,5 +39,7 @@ Provision a Discord webhook URL in the root-owned, mode `0600` file
 `/etc/ops-deploy/webhook`, outside Git. At the end of a run, the systemd stop
 hook posts one Discord summary with the stacks attempted, their results, and
 the target revision. Successful runs with no changes stay quiet. Failures
-before a stack is attempted alert once until the next successful run. The
-hook never copies logs into Discord or changes the deploy result.
+before a stack is attempted alert once until the next successful run. Git fetch
+connection failures stay in the journal and retry on the next timer run without
+posting to Discord. The hook never copies logs into Discord or changes the
+deploy result.

@@ -49,8 +49,8 @@ if [[ $mode = apply ]]; then
   git pull --ff-only origin main
 fi
 if [[ $mode = sync ]]; then
-  export GIT_TERMINAL_PROMPT=0
-  git fetch --quiet origin main
+  source "$repo/tools/deploy-fetch.sh"
+  deploy_fetch
   target=$(git rev-parse FETCH_HEAD)
   git merge-base --is-ancestor HEAD "$target" || {
     echo 'Refusing to sync a divergent checkout' >&2; exit 1;
