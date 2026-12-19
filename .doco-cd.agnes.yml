@@ -2,3 +2,35 @@ name: docker-discord-alerts
 working_dir: compose/agnes/docker-discord-alerts
 remove_orphans: false
 reconciliation: false
+---
+name: downloader
+working_dir: compose/agnes/downloader
+remove_orphans: false
+reconciliation: false
+---
+name: dozzle-jellyfin
+working_dir: compose/agnes/dozzle-jellyfin
+remove_orphans: false
+reconciliation: false
+---
+name: jellyfin-prod
+working_dir: compose/agnes/jellyfin-prod
+remove_orphans: false
+reconciliation: false
+---
+name: nas-media
+working_dir: compose/agnes/nas-media
+env_files: [secrets.env]
+remove_orphans: false
+reconciliation: false
+---
+name: paperless
+working_dir: compose/agnes/paperless
+env_files: [/run/secrets/paperless.env]
+remove_orphans: false
+reconciliation: false
+---
+name: syncthing
+working_dir: compose/agnes/syncthing
+remove_orphans: false
+reconciliation: false
