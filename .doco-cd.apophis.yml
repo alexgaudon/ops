@@ -1,0 +1,4 @@
+name: wow-prof-tracker
+working_dir: compose/apophis/wow-prof-tracker
+remove_orphans: false
+reconciliation: false

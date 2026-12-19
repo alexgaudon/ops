@@ -2,10 +2,3 @@
   reference: main
   target: apophis
   interval: 5m
-  # Inline settings take precedence over repository configuration. This
-  # placeholder lets us verify GitHub polling without enrolling any stack.
-  deployments:
-    - name: apophis-poll-bootstrap
-      pause: true
-      reconciliation: false
-      remove_orphans: false

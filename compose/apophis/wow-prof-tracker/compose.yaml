@@ -18,7 +18,11 @@ services:
     secrets:
       - discord-token
     volumes:
-      - ./data:/data
+      - type: bind
+        source: /srv/compose/compose/apophis/wow-prof-tracker/data
+        target: /data
+        bind:
+          create_host_path: false
     security_opt:
       - no-new-privileges:true
 

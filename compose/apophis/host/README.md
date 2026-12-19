@@ -44,13 +44,12 @@ connection failures stay in the journal and retry on the next timer run without
 posting to Discord. The hook never copies logs into Discord or changes the
 deploy result.
 
-## Doco-CD bootstrap
+## Doco-CD
 
-The [bootstrap configuration](doco-cd/) runs a pinned controller from
-`/srv/doco-cd/apophis`. Its inline paused placeholder lets it poll public
-GitHub `main` without deploying any stack or reading repository deploy
-definitions. Do not remove the placeholder until the host-specific deployment
-file and the matching legacy exclusions are ready.
+The [controller configuration](doco-cd/) runs a pinned controller from
+`/srv/doco-cd/apophis`. It polls public GitHub `main` and reads the
+[Apophis deployment list](../../../.doco-cd.apophis.yml). Install the
+corresponding legacy exclusion before adding a project to that list.
 
 The updated legacy scripts skip a stack when a marker with its exact project
 name exists under `/etc/ops-deploy/doco-cd-owned`. Install and verify both

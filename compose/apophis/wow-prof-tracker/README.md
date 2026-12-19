@@ -5,7 +5,8 @@ Every Discord user tracks their own characters and dashboard and is pinged when
 a craft is ready.
 
 * `compose.yaml` runs `ghcr.io/alexgaudon/wow-prof-tracker:latest` and keeps the
-  SQLite database at `./data/bot.db`.
+  SQLite database at `/srv/compose/compose/apophis/wow-prof-tracker/data/bot.db`.
+  The absolute path keeps the database in place across Doco-CD revisions.
 * The bot token lives in the root-owned, mode `0600` file
   `/etc/ops-deploy/wow-prof-tracker-token` and is exposed to the container as a
   Docker secret.
@@ -18,6 +19,6 @@ a craft is ready.
 
   `pull_policy: never` keeps Compose from attempting an anonymous pull. Once the
   package is public (or the host logs in to GHCR), switch the policy to
-  `always` so the sync timer can update the image.
+   `always` if deployments should pull the image from GHCR.
 * The first install was started from this directory, then the verified baseline
   was recorded under `refs/deploy/apophis/wow-prof-tracker`.
