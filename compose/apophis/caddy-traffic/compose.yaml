@@ -10,7 +10,12 @@ services:
     volumes:
       - ./dashboard.py:/app/dashboard.py:ro
       - ./dashboard.css:/app/dashboard.css:ro
-      - ../caddy/config:/logs/public:ro
+      - type: bind
+        source: /srv/compose/compose/apophis/caddy/config
+        target: /logs/public
+        read_only: true
+        bind:
+          create_host_path: false
       - internal-config:/logs/internal:ro
     # The Caddy config volumes also hold autosaved configuration. Mask it.
     tmpfs:

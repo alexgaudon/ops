@@ -7,3 +7,8 @@ name: misery-systems-web
 working_dir: compose/apophis/misery-systems-web
 remove_orphans: false
 reconciliation: false
+---
+name: caddy-traffic
+working_dir: compose/apophis/caddy-traffic
+remove_orphans: false
+reconciliation: false
