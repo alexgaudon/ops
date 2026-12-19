@@ -37,6 +37,7 @@ while IFS= read -r path; do
   case $stack in
     caddy) changed+=(compose/apophis/host/caddy-reload.sh) ;;
     caddy-internal) changed+=(compose/apophis/host/caddy-internal-private.sh) ;;
+    docker-discord-alerts) changed+=(tools/docker-event-alerts.py) ;;
   esac
   if ! git diff --quiet "$deployed" "$target" -- "${changed[@]}"; then
     if [[ $stack == preview-proxy ]]; then

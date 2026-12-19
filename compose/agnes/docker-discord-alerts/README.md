@@ -1,12 +1,13 @@
 # Docker event alerts on Agnes
 
-This standalone Compose project sends container exits and restarts to Agnes's
-Docker event webhook. It leaves deploy summaries and their webhook alone.
+This project posts one plain Discord message per container exit or restart:
 
-The monitor reaches Docker through a private proxy that only allows event
-streaming and metadata reads. Container inspection can still expose container
-environment variables. No ports are published, and monitor logs are disabled
-because upstream request errors can contain the webhook URL.
+> 📦 `tallyo-server-prod` · 💻 Agnes · ❌ Exit code 137 · 🕐 18 December 2026 7:01 PM
+
+The monitor uses the existing Docker event webhook and leaves deploy summaries
+alone. It reads live events through a private proxy that only allows
+`GET /events`. It ignores its own project, reconnects if the stream closes, and
+doesn't replay missed events. No ports are published.
 
 The five-minute Agnes sync deploys changes to this project once it has existing
 containers and a verified `refs/deploy/agnes/docker-discord-alerts` baseline.

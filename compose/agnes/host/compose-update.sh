@@ -63,7 +63,9 @@ if [[ $mode = sync ]]; then
     git merge-base --is-ancestor "$deployed" "$target" || {
       echo "$stack: deployed ref diverged from main" >&2; exit 1;
     }
-    if ! git diff --quiet "$deployed" "$target" -- "compose/agnes/$stack/"; then
+    paths=("compose/agnes/$stack/")
+    [[ $stack != docker-discord-alerts ]] || paths+=(tools/docker-event-alerts.py)
+    if ! git diff --quiet "$deployed" "$target" -- "${paths[@]}"; then
       stacks+=("$stack")
       pending+=("$deployed")
     fi
@@ -119,7 +121,8 @@ retire_rdt() {
 apply_stack() {
   local stack=$1 dir envtmp
   local up=(-d --no-build --pull never --wait --wait-timeout 120)
-  [[ $mode != sync ]] || up+=(--force-recreate)
+  # A Git update can replace the alert script's bind-mounted inode.
+  if [[ $mode == sync || $stack == docker-discord-alerts ]]; then up+=(--force-recreate); fi
   dir="$repo/compose/agnes/$stack"
   if [[ $stack == dozzle-jellyfin ]] && ! nft list table inet dozzle_hub >/dev/null; then
     echo "$stack: Dozzle hub port filter is not loaded" >&2

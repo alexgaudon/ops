@@ -1,28 +1,24 @@
 services:
   monitor:
-    image: rycochet/docker-discord-alerts:latest@sha256:bbf7283263f287259172cae642f6ced99575182d259b1114cdb47c4fc96a713e
+    image: python:3.13.18-alpine@sha256:b47659d21a60135f52f162f9a9234784dcef99bdbaf6cd57c8486bfd0eddb29d
     restart: unless-stopped
     depends_on: [docker-api]
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-    # Upstream can include the webhook URL in request exception logs.
     logging:
-      driver: none
-    command:
-      - /bin/sh
-      - -ec
-      - |
-        DISCORD_WEBHOOK_URL=$$(cat /run/secrets/events-webhook)
-        test -n "$$DISCORD_WEBHOOK_URL"
-        export DISCORD_WEBHOOK_URL
-        exec python -B ./main.py
+      driver: json-file
+      options: {max-size: 1m, max-file: '2'}
+    command: [python, -B, /docker-event-alerts.py]
+    volumes:
+      - type: bind
+        source: ../../../tools/docker-event-alerts.py
+        target: /docker-event-alerts.py
+        read_only: true
+        bind: {create_host_path: false}
     secrets: [events-webhook]
     environment:
-      DOCKER_HOST: tcp://docker-api:2375
-      EVENTS: die,restart
-      CONTAINERS: '*,-docker-discord-alerts-monitor-1,-docker-discord-alerts-docker-api-1'
-      EXTRA: 'Host: Apophis'
+      ALERT_HOST: Apophis
     networks: [docker-api, outbound]
 
   docker-api:

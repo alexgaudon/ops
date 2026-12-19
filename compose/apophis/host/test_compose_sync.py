@@ -122,6 +122,19 @@ class ComposeSyncTest(unittest.TestCase):
         self.assertNotIn(" up ", self.log.read_text())
         self.assertEqual(self.git(self.live, "rev-parse", REF), self.baseline)
 
+    def test_shared_alert_script_change_redeploys_monitor_stack(self):
+        stack = "docker-discord-alerts"
+        ref = f"refs/deploy/apophis/{stack}"
+        self.commit(f"compose/apophis/{stack}/compose.yaml", "alert stack")
+        baseline = self.commit("tools/docker-event-alerts.py", "alert script")
+        self.git(self.live, "pull", "-q", "--ff-only")
+        self.git(self.live, "update-ref", ref, baseline)
+        target = self.commit("tools/docker-event-alerts.py", "updated alert script")
+        result = self.sync(EXTRA_STACK=stack)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.git(self.live, "rev-parse", ref), target)
+        self.assertIn(f"-p {stack} -f compose.yaml up -d --build --force-recreate", self.log.read_text())
+
     def test_one_stack_failure_does_not_retry_successful_stack(self):
         self.commit("compose/apophis/home/compose.yaml", "update")
         target = self.commit("compose/apophis/caddy-traffic/compose.yaml", "dashboard update")

@@ -28,7 +28,8 @@ if name == "git":
         if args[-1].rsplit("/", 1)[-1] not in os.environ.get("ENROLLED", "").split(): sys.exit(1)
         print("old-release")
     elif args[:3] == ["diff", "--quiet", "old-release"]:
-        if args[-1].strip("/").rsplit("/", 1)[-1] in os.environ.get("CHANGED", "").split(): sys.exit(1)
+        if any(p.strip("/").rsplit("/", 1)[-1] in os.environ.get("CHANGED", "").split() for p in args[5:]):
+            sys.exit(1)
     elif args[:3] == ["diff", "--quiet", "HEAD"] and os.environ.get("UNENROLLED_CHANGE"): sys.exit(1)
     elif args[0] == "pull" and os.environ.get("FAIL_PULL"): sys.exit(1)
 elif name == "sops":
@@ -216,13 +217,17 @@ class ComposeUpdateTests(unittest.TestCase):
 
     def test_sync_deploys_enrolled_docker_discord_alerts(self):
         stack = self.add_stack("docker-discord-alerts")
-        result = self.run_script("--sync", ENROLLED=stack.name, CHANGED=stack.name)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertTrue(any(n == "docker" and "up" in a and Path(cwd).resolve() == stack.resolve()
-                            for n, a, cwd in self.calls()))
-        self.assertIn(["update-ref", f"refs/deploy/agnes/{stack.name}",
-                       "next-release", "old-release"],
-                      [a for n, a, _ in self.calls() if n == "git"])
+        for changed in (stack.name, "docker-event-alerts.py"):
+            with self.subTest(changed=changed):
+                self.events.unlink(missing_ok=True)
+                result = self.run_script("--sync", ENROLLED=stack.name, CHANGED=changed)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertTrue(any(n == "docker" and "up" in a and "--force-recreate" in a
+                                    and Path(cwd).resolve() == stack.resolve()
+                                    for n, a, cwd in self.calls()))
+                self.assertIn(["update-ref", f"refs/deploy/agnes/{stack.name}",
+                               "next-release", "old-release"],
+                              [a for n, a, _ in self.calls() if n == "git"])
 
 
     def test_sync_deploys_enrolled_dozzle_only_with_filter(self):
