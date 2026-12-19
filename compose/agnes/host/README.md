@@ -16,6 +16,10 @@ volumes, and project names are preserved across the transition.
 
 ## Status
 
+Doco-CD activated on 2026-12-19 for all seven live stacks; the legacy TrueNAS
+cron job was removed after verification. Historical cutover notes below
+describe the earlier legacy activation.
+
 The helper supports Git-based management of the existing deployment directory.
 Git cutover and command installation don't deploy services. The first live
 deployment is a separate step: don't run `--apply` without approval for possible
@@ -60,8 +64,9 @@ key is stored privately at `/mnt/pool/ops-tools/sops/age/keys.txt`, outside Git.
 `SOPS_AGE_KEY_FILE` overrides that key location. Both live on the data pool so
 the helper doesn't depend on packages or secrets installed in the TrueNAS OS.
 
-Only these existing projects are managed by the legacy helper: docker-discord-alerts, downloader, dozzle-jellyfin,
+The legacy helper retains this allowlist for rollback: docker-discord-alerts, downloader, dozzle-jellyfin,
 jellyfin-prod, nas-media, paperless, syncthing, and windows2.
+Windows 1 was retired and removed, including its container and storage.
 TrueNAS apps and Dockge projects are excluded. A project without existing
 containers is rejected. Stopped existing containers can be started by `--apply`.
 Stacks with a Doco-CD ownership marker are skipped by `--sync` and rejected by
