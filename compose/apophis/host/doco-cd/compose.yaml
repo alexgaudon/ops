@@ -1,0 +1,13 @@
+name: doco-cd-apophis
+
+services:
+  controller:
+    image: ghcr.io/kimdre/doco-cd:0.142.0@sha256:ac8bcb185d163290f3f53d6819e0f5393b93a1b3fe269dca1f30e881d4567ba9
+    restart: unless-stopped
+    environment:
+      POLL_CONFIG_FILE: /poll-config.yml
+      DATA_HOST_PATH: /srv/doco-cd/apophis/data
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /srv/doco-cd/apophis/data:/data
+      - ./poll-config.yml:/poll-config.yml:ro

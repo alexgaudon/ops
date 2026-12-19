@@ -7,6 +7,7 @@ import unittest
 
 
 SCRIPT = Path(__file__).with_name("compose-sync.sh").resolve()
+MANUAL = SCRIPT.with_name("compose-update.sh")
 TOOLS = SCRIPT.parents[3] / "tools"
 REF = "refs/deploy/apophis/home"
 
@@ -35,6 +36,8 @@ class ComposeSyncTest(unittest.TestCase):
         self.traffic_ref = "refs/deploy/apophis/caddy-traffic"
         self.git(self.live, "update-ref", self.traffic_ref, self.baseline)
         self.log = root / "docker.log"
+        self.ownership = root / "doco-cd-owned"
+        self.ownership.mkdir()
         bin_dir = root / "bin"
         bin_dir.mkdir()
         self.script = bin_dir / "ops-compose-sync"
@@ -65,7 +68,8 @@ class ComposeSyncTest(unittest.TestCase):
             executable.write_text("#!/bin/sh\n" + body + "\n")
             executable.chmod(0o755)
         self.env = dict(os.environ, PATH=f"{bin_dir}:{os.environ['PATH']}",
-                        APOPHIS_COMPOSE_ROOT=str(self.live), DOCKER_LOG=str(self.log),
+                         APOPHIS_COMPOSE_ROOT=str(self.live), DOCKER_LOG=str(self.log),
+                         APOPHIS_DOCO_CD_OWNERSHIP_DIR=str(self.ownership),
                         REAL_GIT=shutil.which("git"), FETCH_ERROR="", DISCORD_LOG=str(self.discord),
                         ABSENT="", FAIL_UP="0", EXTRA_STACK="", MISSING_FILTER="0")
 
@@ -121,6 +125,39 @@ class ComposeSyncTest(unittest.TestCase):
         self.assertEqual(self.sync(ABSENT="home").returncode, 0)
         self.assertNotIn(" up ", self.log.read_text())
         self.assertEqual(self.git(self.live, "rev-parse", REF), self.baseline)
+
+    def test_owned_stack_skips_baseline_check_and_deploy(self):
+        (self.ownership / "home").touch()
+        self.git(self.live, "update-ref", "-d", REF)
+        self.commit("compose/apophis/home/compose.yaml", "owned update")
+        target = self.commit("compose/apophis/caddy-traffic/compose.yaml", "legacy update")
+        result = self.sync()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("-p home ", self.log.read_text())
+        self.assertIn("-p caddy-traffic -f compose.yaml up ", self.log.read_text())
+        self.assertEqual(self.git(self.live, "rev-parse", self.traffic_ref), target)
+
+    def test_manual_paths_skip_owned_apps_and_caddy_reload(self):
+        for stack in ("home", "caddy", "caddy-internal", "preview-proxy"):
+            (self.ownership / stack).touch()
+        for stack in ("caddy", "caddy-internal", "preview-proxy"):
+            self.commit(f"compose/apophis/{stack}/compose.yaml", f"{stack} baseline")
+        self.commit("compose/apophis/host/caddy-reload.sh", "exit 42")
+
+        def manual(*args):
+            return subprocess.run(["bash", str(MANUAL), *args], env=self.env,
+                                  capture_output=True, text=True)
+
+        result = manual("--reload-caddy")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Doco-CD owns caddy", result.stderr)
+        self.assertFalse(self.log.exists())
+        result = manual("--previews")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("compose ", self.log.read_text())
+        result = manual()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.log.read_text().count("compose up "), 3)
 
     def test_shared_alert_script_change_redeploys_monitor_stack(self):
         stack = "docker-discord-alerts"

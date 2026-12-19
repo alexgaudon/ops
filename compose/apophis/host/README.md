@@ -43,3 +43,19 @@ before a stack is attempted alert once until the next successful run. Git fetch
 connection failures stay in the journal and retry on the next timer run without
 posting to Discord. The hook never copies logs into Discord or changes the
 deploy result.
+
+## Doco-CD bootstrap
+
+The [bootstrap configuration](doco-cd/) runs a pinned controller from
+`/srv/doco-cd/apophis`. Its inline paused placeholder lets it poll public
+GitHub `main` without deploying any stack or reading repository deploy
+definitions. Do not remove the placeholder until the host-specific deployment
+file and the matching legacy exclusions are ready.
+
+The updated legacy scripts skip a stack when a marker with its exact project
+name exists under `/etc/ops-deploy/doco-cd-owned`. Install and verify both
+updated scripts before creating any markers. Compare the installed manual
+updater with the repo version first: it can have host-specific differences.
+Manage markers as root under the same lock used by the legacy scripts. A
+marker does not prevent Git from updating the old checkout; a migrated stack
+must not depend on mutable config files in that checkout.

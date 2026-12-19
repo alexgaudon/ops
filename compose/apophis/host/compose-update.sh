@@ -8,9 +8,15 @@ case "$#:${1-}" in
   0:|1:--reload-caddy|1:--previews) ;;
   *) echo 'Usage: compose-update [--reload-caddy|--previews]' >&2; exit 2 ;;
 esac
-cd /srv/compose
+cd "${APOPHIS_COMPOSE_ROOT:-/srv/compose}"
+ownership_dir=${APOPHIS_DOCO_CD_OWNERSHIP_DIR:-/etc/ops-deploy/doco-cd-owned}
+doco_owns() { [[ -e $ownership_dir/$1 ]]; }
 exec 9>"$(git rev-parse --absolute-git-dir)/apophis-compose.lock"
 flock -n 9 || { echo 'Another Apophis Compose update is running' >&2; exit 1; }
+if [[ ${1-} == --reload-caddy ]] && doco_owns caddy; then
+  echo 'Refusing legacy reload: Doco-CD owns caddy' >&2
+  exit 1
+fi
 git pull --ff-only
 if [ "${1-}" = --reload-caddy ]; then
   exec bash compose/apophis/host/caddy-reload.sh
@@ -19,6 +25,8 @@ docker network create edge 2>/dev/null || true
 umask 077
 
 deploy_stack() (
+  stack=${1%/}
+  if doco_owns "${stack##*/}"; then return 0; fi
   cd "$1"
   if [ "${1%/}" = compose/apophis/caddy-internal ] && [ -f conf/trust/proxmox-cluster-ca.pem.sops ]; then
     ca=conf/trust/proxmox-cluster-ca.pem
@@ -47,6 +55,7 @@ deploy_stack compose/apophis/preview-proxy
 if [ "${1-}" = --previews ]; then
   deploy_stack compose/apophis/caddy-internal
   deploy_stack compose/apophis/caddy
+  if doco_owns caddy; then exit 0; fi
   exec bash compose/apophis/host/caddy-reload.sh
 fi
 for stack in compose/apophis/*/; do
@@ -54,4 +63,4 @@ for stack in compose/apophis/*/; do
   [ "$stack" != compose/apophis/preview-proxy/ ] || continue
   deploy_stack "$stack"
 done
-bash compose/apophis/host/caddy-reload.sh
+if ! doco_owns caddy; then bash compose/apophis/host/caddy-reload.sh; fi

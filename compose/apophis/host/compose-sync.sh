@@ -5,6 +5,7 @@ umask 077
 source "$(dirname -- "${BASH_SOURCE[0]}")/deploy-fetch.sh"
 cd "${APOPHIS_COMPOSE_ROOT:-/srv/compose}"
 root=$PWD
+ownership_dir=${APOPHIS_DOCO_CD_OWNERSHIP_DIR:-/etc/ops-deploy/doco-cd-owned}
 gitdir=$(git rev-parse --absolute-git-dir)
 exec 9>"$gitdir/apophis-compose.lock"
 flock -n 9 || exit 0
@@ -24,6 +25,7 @@ failed=0
 while IFS= read -r path; do
   [[ $path =~ ^compose/apophis/([a-z0-9][a-z0-9-]*)/compose\.yaml$ ]] || continue
   stack=${BASH_REMATCH[1]}
+  [[ ! -e $ownership_dir/$stack ]] || continue
   dir=$root/compose/apophis/$stack
   grep -Fxq "$stack|$dir|$dir/compose.yaml" <<< "$live" || continue
   ref=refs/deploy/apophis/$stack
