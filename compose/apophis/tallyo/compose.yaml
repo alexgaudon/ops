@@ -18,7 +18,8 @@ services:
 
   server:
     image: ghcr.io/alexgaudon/tallyo:latest
-    pull_policy: missing
+    # The scoped Watchtower authenticates to GHCR and refreshes this local tag.
+    pull_policy: never
     container_name: tallyo-server-prod
     restart: unless-stopped
     depends_on:
