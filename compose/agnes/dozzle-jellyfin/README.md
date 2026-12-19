@@ -11,10 +11,11 @@ logs. Container actions require a Dozzle login. Shell access is off on both host
   `dozzle-agent` project from the tracked stack directory under `/srv/compose`.
 - On Agnes, copy `dozzle-hub.nft` and `dozzle-hub-start.sh` to the stack's
   ignored `data/` directory. TrueNAS Post Init task 2 runs the installed startup
-  script, which loads the filter before starting the hub. Once Doco-CD has
-  created the project, the script restarts that existing container; it only
-  builds from Compose when no container exists. If Docker alone is restarted,
-  rerun that script. Keep `data/ui/` private and provision its
+  script, which loads the filter before starting the existing hub. If no hub
+  container exists, the script fails after loading the filter; it never falls
+  back to the shared checkout. Check the Agnes controller's next poll and
+  deployment logs to recover the hub through Doco-CD. If Docker alone is
+  restarted, rerun the startup script. Keep `data/ui/` private and provision its
   `users.yml` for Dozzle's simple authentication. The compose mounts use the
   persistent `/mnt/pool/ops/compose/agnes/dozzle-jellyfin/data` paths so
   Doco-CD can deploy from an artifact without moving the UI data or TLS pair.
