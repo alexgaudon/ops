@@ -143,8 +143,8 @@ also gets a root-only log under `failures/`, named with its UTC timestamp and
 exit code. Later retries and successful runs don't overwrite these logs. Cron
 removes failure logs after 14 days. Provision a Discord webhook URL in a
 root-owned, mode `0600` file named `webhook` in the state directory, outside Git.
-Cron pushes one summary directly to Discord after a
-deploy run, with the stacks attempted, their results, and the target revision.
-Successful no-op runs stay quiet. Git fetch connection failures go to the
-local log and retry on the next run without posting to Discord. Other fetch
-errors still alert. The notifier never sends logs to Discord.
+With the host webhook provisioned in `/mnt/pool/ops-tools/docker-discord-alerts/webhook`,
+successful deploys go to the shared deploy channel; failures and recovery notices
+go to the Agnes channel. Git connection failures alert after three consecutive
+attempts. Successful no-op runs stay quiet unless they resolve an incident.
+The notifier never sends logs to Discord.

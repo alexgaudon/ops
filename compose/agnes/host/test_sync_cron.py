@@ -27,7 +27,9 @@ class SyncCronTests(unittest.TestCase):
         repo = root / "repo"
         host = repo / "compose" / "agnes" / "host"
         host.mkdir(parents=True)
-        (host / "compose-update.sh").write_text('printf "%s\\n" "$OUTPUT"; exit "$RESULT"\n')
+        (host / "compose-update.sh").write_text(
+            'printf "%s\\n" "$OUTPUT"; printf "%s" "$EVENTS" > "$OPS_DEPLOY_EVENTS"; exit "$RESULT"\n'
+        )
         (repo / "tools").mkdir()
         (repo / "tools" / NOTIFY.name).write_bytes(NOTIFY.read_bytes())
         bash_env = root / "bash-env"
@@ -36,16 +38,18 @@ class SyncCronTests(unittest.TestCase):
 flock() { return 0; }
 timeout() { shift; "$@"; }
 curl() {
+  if [[ -n ${ROUTES:-} ]]; then cat >> "$ROUTES"; fi
   while [[ $1 != --data-binary ]]; do shift; done
   printf '%s\\n' "$2" >> "$NOTIFICATIONS"
 }
 ''')
         self.env = dict(os.environ, BASH_ENV=str(bash_env), AGNES_OPS_ROOT=str(repo),
-                        AGNES_SYNC_STATE=str(self.state), NOTIFICATIONS=str(self.notifications))
+                         AGNES_SYNC_STATE=str(self.state), NOTIFICATIONS=str(self.notifications),
+                         AGNES_DEPLOY_HOST_WEBHOOK=str(self.state / "host-webhook"))
 
-    def run_cron(self, result, output):
+    def run_cron(self, result, output, events=""):
         run = subprocess.run(["bash", str(SCRIPT)], capture_output=True, text=True,
-                             env=self.env | {"RESULT": str(result), "OUTPUT": output})
+                             env=self.env | {"RESULT": str(result), "OUTPUT": output, "EVENTS": events})
         self.assertEqual(run.returncode, 0 if result in (69, 75) else result, run.stderr)
 
     def test_retry_and_recovery_preserve_failure_logs(self):
@@ -86,6 +90,25 @@ curl() {
         self.run_cron(75, "maintenance in progress")
         self.assertEqual(self.last_log.read_text(), "last actual run\n")
         self.assertFalse(self.failures.exists())
+
+    def test_split_routes_for_mixed_deploy_and_poll_recovery(self):
+        (self.state / "host-webhook").write_text("https://discord.com/api/webhooks/456/host-test\n")
+        routes = self.state / "routes"
+        self.env["ROUTES"] = str(routes)
+        self.run_cron(1, "private details", "deployed home abc1234\nfailed paperless bcd2345\n")
+        for _ in range(4):
+            self.run_cron(69, "Git remote unreachable")
+        self.run_cron(0, "poll recovered")
+        self.run_cron(0, "quiet no-op")
+        self.assertEqual([x.split('/')[-1].strip('"') for x in routes.read_text().splitlines()],
+                         ["test", "host-test", "host-test", "host-test"])
+        contents = [json.loads(x)["content"] for x in self.notifications.read_text().splitlines()]
+        self.assertIn("home", contents[0])
+        self.assertNotIn("paperless", contents[0])
+        self.assertIn("paperless", contents[1])
+        self.assertIn("three times", contents[2])
+        self.assertIn("recovered", contents[3])
+        self.assertNotIn("private details", "".join(contents))
 
     def test_success_prunes_only_expired_failure_logs(self):
         self.failures.mkdir()

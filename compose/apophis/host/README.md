@@ -3,12 +3,11 @@
 Doco-CD manages all 15 Apophis projects. The legacy systemd deploy timer and
 service are retired. Dozzle's firewall and Tallyo's backup timer remain separate.
 Inspect deploy results with `docker compose logs controller` from
-`/srv/doco-cd/apophis`. Apprise sends deployment failures and Git polling
-alerts after three consecutive failures. The Discord webhook stays in a
-root-only file outside Git (`/etc/ops-deploy/doco-cd-discord`, in Apprise
-`discord://` format). No Apprise port is published. Alert bodies link the
-failure to a run without posting raw error text. Docker lifecycle alerts
-are separate.
+`/srv/doco-cd/apophis`. The private Discord relay sends completed deploys to
+the shared deploy channel and sends deployment failures, polling outages after
+three consecutive failures, and polling recoveries to the Apophis channel.
+It reuses the existing host webhook files outside Git. Alert bodies identify
+the run without posting raw error text. Docker lifecycle alerts are unchanged.
 
 ## Doco-CD
 

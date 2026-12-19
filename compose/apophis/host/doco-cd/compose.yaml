@@ -8,10 +8,13 @@ services:
       POLL_CONFIG_FILE: /poll-config.yml
       DATA_HOST_PATH: /srv/doco-cd/apophis/data
       SOPS_AGE_KEY_FILE: /run/secrets/ops-sops-key
-      APPRISE_API_URL: http://apprise:8000/notify
-      APPRISE_NOTIFY_URLS_FILE: /run/secrets/discord-notify-url
-      APPRISE_NOTIFY_LEVEL: failure
+      APPRISE_API_URL: http://discord-relay:8000/notify
+      # Doco-CD requires a nonempty URLs field. The relay ignores it and uses
+      # its own fixed, file-backed destinations.
+      APPRISE_NOTIFY_URLS: json://discord-relay
+      APPRISE_NOTIFY_LEVEL: success
       APPRISE_NOTIFY_POLL_FAILURE_THRESHOLD: "3"
+      APPRISE_NOTIFY_TITLE_TEMPLATE: '{{ .Title }}'
       APPRISE_NOTIFY_BODY_TEMPLATE: >-
         Apophis{{ if .Stack }} / {{ .Stack }}{{ end }}: {{ .Title }}.
         {{ if .Repository }}Repository: {{ .Repository }}. {{ end }}
@@ -25,19 +28,19 @@ services:
       - /etc/ops-deploy/docker-events-webhook:/etc/ops-deploy/docker-events-webhook:ro
       - /srv/compose/compose/apophis/dozzle-agent/data/agent-tls:/srv/compose/compose/apophis/dozzle-agent/data/agent-tls:ro
       - /root/.config/sops/age/keys.txt:/run/secrets/ops-sops-key:ro
-      - type: bind
-        source: /etc/ops-deploy/doco-cd-discord
-        target: /run/secrets/discord-notify-url
-        read_only: true
-        bind: {create_host_path: false}
-
-  apprise:
-    image: caronc/apprise:2.4.0@sha256:f45f635d939ec647b5f99a410020ee8fc17eea122290137072d3b5825af0703f
+  discord-relay:
+    image: python:3.13.18-alpine@sha256:b47659d21a60135f52f162f9a9234784dcef99bdbaf6cd57c8486bfd0eddb29d
     restart: unless-stopped
-    environment:
-      APPRISE_WORKER_COUNT: "1"
+    command: [python, -B, /discord-relay.py]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ./discord-relay.py:/discord-relay.py:ro
+      - /etc/ops-deploy/webhook:/run/secrets/discord-deploys:ro
+      - /etc/ops-deploy/docker-events-webhook:/run/secrets/discord-host:ro
     healthcheck:
-      test: [CMD, curl, -fsS, http://localhost:8000/status]
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).close()"]
       interval: 15s
       timeout: 5s
       retries: 4

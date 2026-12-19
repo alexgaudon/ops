@@ -29,8 +29,18 @@ if [[ -d $failures ]]; then
   find "$failures" -maxdepth 1 -type f -name 'failure-*-exit-*.log' \
     -mmin +20159 -delete >>"$state/last-run.log" 2>&1 || true # 14 days
 fi
-# Unreachable Git remote: keep the log and leave any active incident intact.
-if ((result == 69)); then exit 0; fi
+host_webhook=${AGNES_DEPLOY_HOST_WEBHOOK:-/mnt/pool/ops-tools/docker-discord-alerts/webhook}
+notify_deploy() {
+  local route=
+  if [[ -s $host_webhook ]]; then route=$host_webhook; fi
+  bash "$root/tools/deploy-notify.sh" Agnes "$1" "$state/webhook" "$state/notify" \
+    "$OPS_DEPLOY_EVENTS" "$route" >>"$state/last-run.log" 2>&1 || true
+}
+# Keep an unreachable remote separate from ordinary deployment incidents.
+if ((result == 69)); then
+  if [[ -s $host_webhook ]]; then notify_deploy unreachable; fi
+  exit 0
+fi
 if ((result)); then
   # Preserve the incident ID across consecutive retries.
   incident=$(awk '$1 == "failed" {print $2}' "$state/status" 2>/dev/null || true)
@@ -41,6 +51,5 @@ fi
 mv -f -- "$status" "$state/status"
 notify=success
 if ((result)); then notify=failed; fi
-bash "$root/tools/deploy-notify.sh" Agnes "$notify" \
-  "$state/webhook" "$state/notify" "$OPS_DEPLOY_EVENTS" >>"$state/last-run.log" 2>&1 || true
+notify_deploy "$notify"
 exit "$result"
