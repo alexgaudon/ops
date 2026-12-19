@@ -1,0 +1,4 @@
+name: docker-discord-alerts
+working_dir: compose/agnes/docker-discord-alerts
+remove_orphans: false
+reconciliation: false
