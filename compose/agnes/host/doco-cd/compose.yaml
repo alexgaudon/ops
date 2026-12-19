@@ -1,0 +1,51 @@
+name: doco-cd-agnes
+
+services:
+  controller:
+    image: ghcr.io/kimdre/doco-cd:0.142.0@sha256:ac8bcb185d163290f3f53d6819e0f5393b93a1b3fe269dca1f30e881d4567ba9
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      start_period: 15s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    environment:
+      POLL_CONFIG_FILE: /poll-config.yml
+      DATA_HOST_PATH: /mnt/pool/ops-tools/doco-cd/data
+      SOPS_AGE_KEY_FILE: /run/secrets/ops-sops-key
+      APPRISE_API_URL: http://discord-relay:8000/notify
+      APPRISE_NOTIFY_URLS: json://discord-relay
+      APPRISE_NOTIFY_LEVEL: success
+      APPRISE_NOTIFY_POLL_FAILURE_THRESHOLD: "3"
+      APPRISE_NOTIFY_TITLE_TEMPLATE: '{{ .Title }}'
+      APPRISE_NOTIFY_BODY_TEMPLATE: >-
+        Agnes{{ if .Stack }} / {{ .Stack }}{{ end }}: {{ .Title }}.
+        {{ if .Repository }}Repository: {{ .Repository }}. {{ end }}
+        {{ if .Revision }}Revision: {{ .Revision }}. {{ end }}
+        {{ if .JobID }}Run: {{ .JobID }}. {{ end }}See Doco-CD logs for details.
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /mnt/pool/ops-tools/doco-cd/data:/data
+      - ./poll-config.yml:/poll-config.yml:ro
+      - /mnt/pool/ops-tools/sops/age/keys.txt:/run/secrets/ops-sops-key:ro
+      - /mnt/pool/ops-tools/docker-discord-alerts/webhook:/mnt/pool/ops-tools/docker-discord-alerts/webhook:ro
+      - /mnt/pool/ops/compose/agnes/dozzle-jellyfin/data/agent-tls:/mnt/pool/ops/compose/agnes/dozzle-jellyfin/data/agent-tls:ro
+      - /mnt/pool/ops/compose/agnes/paperless/.env:/run/secrets/paperless.env:ro
+
+  discord-relay:
+    image: python:3.13.18-alpine@sha256:b47659d21a60135f52f162f9a9234784dcef99bdbaf6cd57c8486bfd0eddb29d
+    restart: unless-stopped
+    command: [python, -B, /discord-relay.py]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ./discord-relay.py:/discord-relay.py:ro
+      - /mnt/pool/ops-tools/compose-sync/webhook:/run/secrets/discord-deploys:ro
+      - /mnt/pool/ops-tools/docker-discord-alerts/webhook:/run/secrets/discord-host:ro
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 4

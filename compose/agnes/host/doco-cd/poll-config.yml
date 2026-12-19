@@ -1,0 +1,11 @@
+- url: https://github.com/alexgaudon/ops.git
+  reference: main
+  target: agnes
+  interval: 5m
+  # Inline settings take precedence over repository configuration. This
+  # placeholder lets us verify GitHub polling without enrolling any stack.
+  deployments:
+    - name: agnes-poll-bootstrap
+      pause: true
+      reconciliation: false
+      remove_orphans: false

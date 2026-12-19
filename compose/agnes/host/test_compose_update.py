@@ -123,6 +123,20 @@ class ComposeUpdateTests(unittest.TestCase):
             self.assertNotEqual(self.run_script("--apply", stack).returncode, 0)
         self.assertEqual(self.calls(), [])
 
+    def test_doco_owned_stack_is_rejected_manually_and_skipped_in_sync(self):
+        owned = self.root / "doco-cd-owned"
+        owned.mkdir()
+        (owned / "paperless").touch()
+        result = self.run_script("--apply", "paperless", AGNES_DOCO_CD_OWNERSHIP_DIR=str(owned))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("managed by Doco-CD", result.stderr)
+        self.assertEqual(self.calls(), [])
+        result = self.run_script("--sync", ENROLLED="paperless",
+                                 CHANGED="paperless",
+                                 AGNES_DOCO_CD_OWNERSHIP_DIR=str(owned))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(any(name == "docker" for name, _, _ in self.calls()))
+
     def test_validation_failure_never_applies(self):
         self.assertNotEqual(self.run_script("--check", "paperless", FAIL_CONFIG="1").returncode, 0)
         self.assert_no_mutations()

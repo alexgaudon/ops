@@ -13,7 +13,9 @@ logs. Container actions require a Dozzle login. Shell access is off on both host
   ignored `data/` directory. TrueNAS Post Init task 2 runs the installed startup
   script, which loads the filter before starting the hub. If Docker alone is
   restarted, rerun that script. Keep `data/ui/` private and provision its
-  `users.yml` for Dozzle's simple authentication.
+  `users.yml` for Dozzle's simple authentication. The compose mounts use the
+  persistent `/mnt/pool/ops/compose/agnes/dozzle-jellyfin/data` paths so
+  Doco-CD can deploy from an artifact without moving the UI data or TLS pair.
 - Both stacks need the same private TLS pair in their respective
   `data/agent-tls/` directories. Generate a dedicated pair on a trusted machine:
 
@@ -35,10 +37,10 @@ limit those ports to Agnes and the internal Caddy source, respectively.
 
 ## Deployment
 
-Enroll each stack at its verified deployed revision: `refs/deploy/agnes/dozzle-jellyfin`
-on Agnes and `refs/deploy/apophis/dozzle-agent` on Apophis. The normal jobs use
-each stack's tracked `compose.yaml` and refuse to deploy Dozzle without its port
-filter loaded.
+On Apophis, the Doco-CD controller manages `dozzle-agent`. On Agnes, the Doco-CD
+controller manages `dozzle-jellyfin` with the same port filter and Post Init
+startup hook in place. Changes to the compose definition are deployed by Doco-CD;
+the filter remains a separate boot-managed prerequisite.
 
 Bump both image tags in the same PR. The jobs run independently, so a failed
 deploy can leave the hub and agent temporarily on different versions. Check

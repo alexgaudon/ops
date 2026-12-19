@@ -8,7 +8,11 @@ services:
       - "10.0.0.5:8099:8080"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - ./data/ui:/data
+      - type: bind
+        source: /mnt/pool/ops/compose/agnes/dozzle-jellyfin/data/ui
+        target: /data
+        bind:
+          create_host_path: false
     environment:
       DOZZLE_AUTH_PROVIDER: simple
       DOZZLE_HOSTNAME: agnes
@@ -23,6 +27,6 @@ services:
 
 secrets:
   agent_cert:
-    file: ./data/agent-tls/dozzle_cert.pem
+    file: /mnt/pool/ops/compose/agnes/dozzle-jellyfin/data/agent-tls/dozzle_cert.pem
   agent_key:
-    file: ./data/agent-tls/dozzle_key.pem
+    file: /mnt/pool/ops/compose/agnes/dozzle-jellyfin/data/agent-tls/dozzle_key.pem

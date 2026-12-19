@@ -1,5 +1,19 @@
 # Agnes Git-based deployment
 
+## Doco-CD migration
+
+The running Agnes stacks are migrated to Doco-CD, a pinned controller
+under `/mnt/pool/ops-tools/doco-cd` polling GitHub `main` with target `agnes`.
+Its deployment list is `.doco-cd.agnes.yml` in this repository. The legacy
+TrueNAS cron job is retired; `compose-update` remains as a manual recovery
+helper and skips stacks whose names appear under
+`/mnt/pool/ops-tools/compose-sync/doco-cd-owned`.
+
+`dozzle-jellyfin` keeps its port filter and TrueNAS Post Init startup hook.
+`paperless` reads its existing host-local `.env` through a read-only controller
+mount; `nas-media` uses its tracked encrypted `secrets.env`. Existing datasets,
+volumes, and project names are preserved across the transition.
+
 ## Status
 
 The helper supports Git-based management of the existing deployment directory.
@@ -46,10 +60,12 @@ key is stored privately at `/mnt/pool/ops-tools/sops/age/keys.txt`, outside Git.
 `SOPS_AGE_KEY_FILE` overrides that key location. Both live on the data pool so
 the helper doesn't depend on packages or secrets installed in the TrueNAS OS.
 
-Only these existing projects are managed: docker-discord-alerts, downloader, dozzle-jellyfin,
-jellyfin-prod, nas-media, paperless, syncthing, windows1, and windows2.
+Only these existing projects are managed by the legacy helper: docker-discord-alerts, downloader, dozzle-jellyfin,
+jellyfin-prod, nas-media, paperless, syncthing, and windows2.
 TrueNAS apps and Dockge projects are excluded. A project without existing
 containers is rejected. Stopped existing containers can be started by `--apply`.
+Stacks with a Doco-CD ownership marker are skipped by `--sync` and rejected by
+the manual `--apply` command.
 
 Checks decrypt secrets into private temporary files, validate configuration,
 and query containers. They don't pull Git/images, replace live environment

@@ -6,6 +6,8 @@ umask 077
 repo=${AGNES_OPS_ROOT:-/mnt/pool/ops}
 sops=${AGNES_SOPS_BIN:-/mnt/pool/ops-tools/bin/sops}
 export SOPS_AGE_KEY_FILE=${SOPS_AGE_KEY_FILE:-/mnt/pool/ops-tools/sops/age/keys.txt}
+ownership_dir=${AGNES_DOCO_CD_OWNERSHIP_DIR:-/mnt/pool/ops-tools/compose-sync/doco-cd-owned}
+doco_owns() { [[ -e $ownership_dir/$1 ]]; }
 mode=check
 case ${1-} in
   --check) shift ;;
@@ -17,7 +19,7 @@ esac
 [[ $# -le 1 ]] || { echo 'Specify at most one stack' >&2; exit 2; }
 
 # Deliberately exclude TrueNAS apps and Dockge projects.
-managed=(docker-discord-alerts downloader dozzle-jellyfin jellyfin-prod nas-media paperless syncthing windows1 windows2)
+managed=(docker-discord-alerts downloader dozzle-jellyfin jellyfin-prod nas-media paperless syncthing windows2)
 stacks=("${managed[@]}")
 if [[ $# = 1 ]]; then
   found=false
@@ -25,7 +27,21 @@ if [[ $# = 1 ]]; then
     [[ $1 != "$stack" ]] || found=true
   done
   "$found" || { echo 'Unknown or unmanaged stack' >&2; exit 2; }
+  if doco_owns "$1"; then
+    echo "$1: managed by Doco-CD; use Doco-CD instead" >&2
+    exit 1
+  fi
   stacks=("$1")
+else
+  selected=()
+  for stack in "${stacks[@]}"; do
+    doco_owns "$stack" || selected+=("$stack")
+  done
+  stacks=("${selected[@]}")
+fi
+if ((${#stacks[@]} == 0)); then
+  echo 'No legacy-managed stacks selected'
+  exit 0
 fi
 
 cd "$repo"
@@ -58,6 +74,7 @@ if [[ $mode = sync ]]; then
   stacks=()
   pending=()
   for stack in "${managed[@]}"; do
+    if doco_owns "$stack"; then continue; fi
     ref=refs/deploy/agnes/$stack
     deployed=$(git rev-parse --verify -q "$ref") || continue
     git merge-base --is-ancestor "$deployed" "$target" || {
