@@ -11,7 +11,11 @@ services:
     labels:
       - com.centurylinklabs.watchtower.enable=true
     volumes:
-      - ./data:/root/pb_data
+      - type: bind
+        source: /srv/compose/compose/apophis/lootsheet/data
+        target: /root/pb_data
+        bind:
+          create_host_path: false
     networks:
       - edge
     security_opt:

@@ -58,3 +58,30 @@ updater with the repo version first: it can have host-specific differences.
 Manage markers as root under the same lock used by the legacy scripts. A
 marker does not prevent Git from updating the old checkout; a migrated stack
 must not depend on mutable config files in that checkout.
+
+### Remaining Apophis cutover
+
+Pushing the cutover commit to `main` changes what the live poller will deploy.
+Stage it on a branch first. Before promoting it:
+
+1. Confirm live project names, image availability, and the mount and secret
+   paths on Apophis. Verify a fresh Tallyo backup and a consistent Lootsheet
+   backup. Keep the original Compose inputs and image IDs for rollback.
+2. In an isolated validation run, check Doco-CD's SOPS decryption and Caddy's
+   generated configs, including the internal CA, private routes, and dashboard.
+   The Caddy overrides generate config from the deployed revision at startup;
+   do not run the legacy reload scripts against those containers. Confirm both
+   Caddy builds and Preview Proxy can run from release artifacts.
+3. In a maintenance window, stop the controller and wait for any legacy job to
+   finish. Under the legacy lock, mark the 11 additional projects as Doco-CD
+   owned before promoting the commit. Install the updated controller definition
+   with its read-only secret mounts before starting it again. Check that the
+   Dozzle nftables filter is loaded (and persists independently of deployment).
+4. Verify public, internal, and preview routes, Caddy Traffic logs, Docker
+   alerts, the Dozzle connection, bot readiness, and existing app data. Confirm
+   named volumes were reused and the Tallyo backup job still works. Leave the
+   legacy timer available until a scheduled poll and failure alert are verified.
+
+If the first run fails, stop Doco-CD and wait for it to exit before restoring
+affected stacks from the saved baseline. Leave volumes in place. Remove a
+project's ownership marker only once the legacy deployer can safely own it.

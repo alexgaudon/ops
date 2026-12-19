@@ -20,6 +20,6 @@ services:
 
 secrets:
   agent_cert:
-    file: ./data/agent-tls/dozzle_cert.pem
+    file: /srv/compose/compose/apophis/dozzle-agent/data/agent-tls/dozzle_cert.pem
   agent_key:
-    file: ./data/agent-tls/dozzle_key.pem
+    file: /srv/compose/compose/apophis/dozzle-agent/data/agent-tls/dozzle_key.pem

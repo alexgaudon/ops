@@ -17,3 +17,72 @@ name: watchtower
 working_dir: compose/apophis/watchtower
 remove_orphans: false
 reconciliation: false
+---
+name: caddy
+working_dir: compose/apophis/caddy
+compose_files: [compose.yaml, compose.doco.yaml]
+depends_on: [preview-proxy]
+remove_orphans: false
+reconciliation: false
+---
+name: caddy-internal
+working_dir: compose/apophis/caddy-internal
+compose_files: [compose.yaml, compose.doco.yaml]
+env_files: [secrets.env]
+depends_on: [preview-proxy]
+remove_orphans: false
+reconciliation: false
+---
+name: cloudflare-ddns
+working_dir: compose/apophis/cloudflare-ddns
+env_files: [secrets.env]
+remove_orphans: false
+reconciliation: false
+---
+name: docker-discord-alerts
+working_dir: compose/apophis/docker-discord-alerts
+remove_orphans: false
+reconciliation: false
+---
+name: dozzle-agent
+working_dir: compose/apophis/dozzle-agent
+remove_orphans: false
+reconciliation: false
+---
+name: home
+working_dir: compose/apophis/home
+environment:
+  DOCO_ENV_FILE: secrets.env
+remove_orphans: false
+reconciliation: false
+---
+name: lootsheet
+working_dir: compose/apophis/lootsheet
+remove_orphans: false
+reconciliation: false
+---
+name: preview-proxy
+working_dir: compose/apophis/preview-proxy
+env_files: [secrets.env]
+remove_orphans: false
+reconciliation: false
+---
+name: stock-corn-stats
+working_dir: compose/apophis/stock-corn-stats
+environment:
+  DOCO_ENV_FILE: secrets.env
+remove_orphans: false
+reconciliation: false
+---
+name: stocky
+working_dir: compose/apophis/stocky
+environment:
+  DOCO_ENV_FILE: secrets.env
+remove_orphans: false
+reconciliation: false
+---
+name: tallyo
+working_dir: compose/apophis/tallyo
+env_files: [secrets.env]
+remove_orphans: false
+reconciliation: false

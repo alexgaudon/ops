@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     pull_policy: always
     env_file:
-      - .env
+      - ${DOCO_ENV_FILE:-.env}
     labels:
       - com.centurylinklabs.watchtower.enable=true
     security_opt:

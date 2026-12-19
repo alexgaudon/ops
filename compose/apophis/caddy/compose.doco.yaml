@@ -1,0 +1,17 @@
+services:
+  caddy:
+    entrypoint: [/bin/sh, /doco-start.sh]
+    env_file: !override [secrets.env]
+    volumes: !override
+      - ./conf:/caddy-source:ro
+      - ./doco-start.sh:/doco-start.sh:ro
+      - ./private.caddy:/doco-input/private.caddy:ro
+      - ./otc.caddy:/doco-input/otc.caddy:ro
+      - type: bind
+        source: /srv/compose/compose/apophis/caddy/data
+        target: /data
+        bind: {create_host_path: false}
+      - type: bind
+        source: /srv/compose/compose/apophis/caddy/config
+        target: /config
+        bind: {create_host_path: false}

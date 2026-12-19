@@ -7,8 +7,12 @@ services:
     environment:
       POLL_CONFIG_FILE: /poll-config.yml
       DATA_HOST_PATH: /srv/doco-cd/apophis/data
+      SOPS_AGE_KEY_FILE: /run/secrets/ops-sops-key
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - /srv/doco-cd/apophis/data:/data
       - ./poll-config.yml:/poll-config.yml:ro
       - /etc/ops-deploy/wow-prof-tracker-token:/etc/ops-deploy/wow-prof-tracker-token:ro
+      - /etc/ops-deploy/docker-events-webhook:/etc/ops-deploy/docker-events-webhook:ro
+      - /srv/compose/compose/apophis/dozzle-agent/data/agent-tls:/srv/compose/compose/apophis/dozzle-agent/data/agent-tls:ro
+      - /root/.config/sops/age/keys.txt:/run/secrets/ops-sops-key:ro
