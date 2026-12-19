@@ -65,8 +65,8 @@ key is stored privately at `/mnt/pool/ops-tools/sops/age/keys.txt`, outside Git.
 the helper doesn't depend on packages or secrets installed in the TrueNAS OS.
 
 The legacy helper retains this allowlist for rollback: docker-discord-alerts, downloader, dozzle-jellyfin,
-jellyfin-prod, nas-media, paperless, syncthing, and windows2.
-Windows 1 was retired and removed, including its container and storage.
+jellyfin-prod, nas-media, paperless, and syncthing.
+Windows 1 and Windows 2 were retired and removed, including their containers and storage.
 TrueNAS apps and Dockge projects are excluded. A project without existing
 containers is rejected. Stopped existing containers can be started by `--apply`.
 Stacks with a Doco-CD ownership marker are skipped by `--sync` and rejected by

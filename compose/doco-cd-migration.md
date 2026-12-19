@@ -61,8 +61,8 @@ test. The first permanent cutover still needs to prove GitHub polling.
   mappings, and SOPS or host-file secret handling before enrollment. Prevent a
   missing dataset from becoming an empty directory that the app starts against.
   Check media playback on Jellyfin, download and VPN behavior on Downloader,
-  and access to existing data on NAS Media and Syncthing. Windows 1 was retired;
-  Windows 2 remains outside the active migration until explicitly started.
+  and access to existing data on NAS Media and Syncthing. Windows 1 and
+  Windows 2 were retired and removed.
   Check whether Downloader's legacy `rdt` cleanup is still needed; don't enable
   blanket orphan cleanup for it. Confirm Paperless's pending major-upgrade
   status against the live host and resolve it separately if still pending.
