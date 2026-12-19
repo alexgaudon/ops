@@ -48,6 +48,9 @@ services:
   jdownloader-2:
     image: jlesage/jdownloader-2:v26.09.1@sha256:bd6cd2fdc72818f30207e677b33cd7f1b425048c4e7132624e541e99f992be4c
     container_name: jdownloader2
+    depends_on:
+      dlvpn:
+        condition: service_healthy
     network_mode: service:dlvpn
     volumes:
       - type: bind
@@ -87,6 +90,9 @@ services:
     image: lscr.io/linuxserver/transmission:4.1.3-r0-ls363@sha256:4813745e2c721997d8849f5718786fd4406b3c656fbef479f87a161e51383cbd
     container_name: transmission
     restart: unless-stopped
+    depends_on:
+      dlvpn:
+        condition: service_healthy
     network_mode: service:dlvpn
     environment:
       PGID: "0"
