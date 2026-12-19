@@ -8,6 +8,15 @@ services:
       POLL_CONFIG_FILE: /poll-config.yml
       DATA_HOST_PATH: /srv/doco-cd/apophis/data
       SOPS_AGE_KEY_FILE: /run/secrets/ops-sops-key
+      APPRISE_API_URL: http://apprise:8000/notify
+      APPRISE_NOTIFY_URLS_FILE: /run/secrets/discord-notify-url
+      APPRISE_NOTIFY_LEVEL: failure
+      APPRISE_NOTIFY_POLL_FAILURE_THRESHOLD: "3"
+      APPRISE_NOTIFY_BODY_TEMPLATE: >-
+        Apophis{{ if .Stack }} / {{ .Stack }}{{ end }}: {{ .Title }}.
+        {{ if .Repository }}Repository: {{ .Repository }}. {{ end }}
+        {{ if .Revision }}Revision: {{ .Revision }}. {{ end }}
+        {{ if .JobID }}Run: {{ .JobID }}. {{ end }}See Doco-CD logs for details.
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - /srv/doco-cd/apophis/data:/data
@@ -16,3 +25,19 @@ services:
       - /etc/ops-deploy/docker-events-webhook:/etc/ops-deploy/docker-events-webhook:ro
       - /srv/compose/compose/apophis/dozzle-agent/data/agent-tls:/srv/compose/compose/apophis/dozzle-agent/data/agent-tls:ro
       - /root/.config/sops/age/keys.txt:/run/secrets/ops-sops-key:ro
+      - type: bind
+        source: /etc/ops-deploy/doco-cd-discord
+        target: /run/secrets/discord-notify-url
+        read_only: true
+        bind: {create_host_path: false}
+
+  apprise:
+    image: caronc/apprise:2.4.0@sha256:f45f635d939ec647b5f99a410020ee8fc17eea122290137072d3b5825af0703f
+    restart: unless-stopped
+    environment:
+      APPRISE_WORKER_COUNT: "1"
+    healthcheck:
+      test: [CMD, curl, -fsS, http://localhost:8000/status]
+      interval: 15s
+      timeout: 5s
+      retries: 4
