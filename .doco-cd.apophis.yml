@@ -12,3 +12,8 @@ name: caddy-traffic
 working_dir: compose/apophis/caddy-traffic
 remove_orphans: false
 reconciliation: false
+---
+name: watchtower
+working_dir: compose/apophis/watchtower
+remove_orphans: false
+reconciliation: false
