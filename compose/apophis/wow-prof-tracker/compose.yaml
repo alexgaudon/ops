@@ -2,8 +2,6 @@ services:
   wow-prof-tracker:
     image: ghcr.io/alexgaudon/wow-prof-tracker:latest
     container_name: wow-prof-tracker
-    labels:
-      ops.doco-cutover-check: "github"
     restart: unless-stopped
     # The GHCR package is private, so the image is side-loaded on the host.
     # Switch to `always` once the package is public or the host is logged in.
