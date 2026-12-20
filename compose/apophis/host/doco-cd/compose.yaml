@@ -16,11 +16,22 @@ services:
       APPRISE_NOTIFY_LEVEL: success
       APPRISE_NOTIFY_POLL_FAILURE_THRESHOLD: "3"
       APPRISE_NOTIFY_TITLE_TEMPLATE: '{{ .Title }}'
+      # Doco-CD exposes the branch and abbreviated SHA together as "main (1234567)".
+      # Link the revision for the configured poll source; show other revisions as plain text.
       APPRISE_NOTIFY_BODY_TEMPLATE: >-
+        {{- if and (eq .Level "success") (eq .Title "Deployment completed") .Stack -}}
+        {{ .Emoji }} **{{ .Stack }}** deployed to **Apophis**
+        {{- if and (eq .Repository "github.com/alexgaudon/ops") (eq (len .Revision) 14)
+        (eq (slice .Revision 0 6) "main (") (eq (slice .Revision 13) ")") }} · `main`
+        ([`{{ slice .Revision 6 13 }}`](https://{{ .Repository }}/commit/{{ slice .Revision 6 13 }}))
+        {{- else if .Revision }} · `{{ .Revision }}`
+        {{- end -}}
+        {{- else -}}
         Apophis{{ if .Stack }} / {{ .Stack }}{{ end }}: {{ .Title }}.
         {{ if .Repository }}Repository: {{ .Repository }}. {{ end }}
         {{ if .Revision }}Revision: {{ .Revision }}. {{ end }}
         {{ if .JobID }}Run: {{ .JobID }}. {{ end }}See Doco-CD logs for details.
+        {{- end -}}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - /srv/doco-cd/apophis/data:/data
