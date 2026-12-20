@@ -50,3 +50,33 @@ Stage it on a branch first. Before promoting it:
 If the first run fails, stop Doco-CD and wait for it to exit before restoring
 affected stacks from the saved baseline. Leave volumes in place. Remove a
 project's ownership marker only once the legacy deployer can safely own it.
+
+### GHCR credentials
+
+The private tracker image uses a Docker config encrypted with SOPS for Apophis's
+age key. Install `doco-cd/ghcr-config.sops.json` alongside the host's controller
+Compose file in `/srv/doco-cd/apophis`. Install `doco-cd-apophis-ghcr.service`
+under `/etc/systemd/system`, run `systemctl daemon-reload`, and enable and start
+the unit before applying the controller Compose change. On boot the unit runs
+before Docker restores containers. It decrypts to a root-only directory on
+`/run` (tmpfs) that the controller mounts read-only. The token is not passed
+through the container environment.
+
+To rotate the token on Apophis, use a classic PAT with only `read:packages`
+from an account that can read the package. Run the following in a root shell;
+enter the token at Docker's hidden password prompt and substitute the username
+if needed. Use the Apophis public recipient from the encrypted file's SOPS
+metadata and commit only the resulting encrypted file.
+
+```sh
+set -eu
+umask 077
+temp=$(mktemp -d /run/doco-cd-ghcr-rotate.XXXXXXXX)
+trap 'rm -f "$temp/config.json"; rmdir "$temp"' EXIT
+docker --config "$temp" login ghcr.io -u alexgaudon
+sops encrypt --age "$APOPHIS_AGE_RECIPIENT" "$temp/config.json" > ghcr-config.sops.json
+```
+
+Install the new encrypted file on the host, then restart
+`doco-cd-apophis-ghcr.service`. The controller re-reads the mounted config on
+registry lookups, so it doesn't need a restart for token rotation.

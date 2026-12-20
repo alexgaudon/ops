@@ -7,6 +7,7 @@ services:
     environment:
       POLL_CONFIG_FILE: /poll-config.yml
       DATA_HOST_PATH: /srv/doco-cd/apophis/data
+      DOCKER_CONFIG: /run/ghcr-docker-config
       SOPS_AGE_KEY_FILE: /run/secrets/ops-sops-key
       APPRISE_API_URL: http://discord-relay:8000/notify
       # Doco-CD requires a nonempty URLs field. The relay ignores it and uses
@@ -24,6 +25,12 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - /srv/doco-cd/apophis/data:/data
       - ./poll-config.yml:/poll-config.yml:ro
+      - type: bind
+        source: /run/doco-cd-apophis-ghcr
+        target: /run/ghcr-docker-config
+        read_only: true
+        bind:
+          create_host_path: false
       - /etc/ops-deploy/wow-prof-tracker-token:/etc/ops-deploy/wow-prof-tracker-token:ro
       - /etc/ops-deploy/docker-events-webhook:/etc/ops-deploy/docker-events-webhook:ro
       - /srv/compose/compose/apophis/dozzle-agent/data/agent-tls:/srv/compose/compose/apophis/dozzle-agent/data/agent-tls:ro

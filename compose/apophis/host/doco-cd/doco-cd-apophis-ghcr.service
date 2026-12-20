@@ -1,0 +1,15 @@
+[Unit]
+Description=Decrypt the Apophis Doco-CD GHCR credentials into /run
+Before=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+RuntimeDirectory=doco-cd-apophis-ghcr
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+Environment=SOPS_AGE_KEY_FILE=/root/.config/sops/age/keys.txt
+ExecStart=/bin/sh -ec 'umask 077; trap "rm -f /run/doco-cd-apophis-ghcr/config.json.new" EXIT; /usr/local/bin/sops decrypt /srv/doco-cd/apophis/ghcr-config.sops.json > /run/doco-cd-apophis-ghcr/config.json.new; mv -f /run/doco-cd-apophis-ghcr/config.json.new /run/doco-cd-apophis-ghcr/config.json'
+
+[Install]
+WantedBy=multi-user.target

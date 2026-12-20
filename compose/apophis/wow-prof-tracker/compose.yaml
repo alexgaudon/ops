@@ -1,11 +1,10 @@
 services:
   wow-prof-tracker:
-    image: ghcr.io/alexgaudon/wow-prof-tracker:latest
+    # GitHub Actions build for tracker commit 12fca2f.
+    image: ghcr.io/alexgaudon/wow-prof-tracker@sha256:df4101a4e6783f0316fe209a3ed59df5c8bc8514bcfb07704b9bac241b766ee4
     container_name: wow-prof-tracker
     restart: unless-stopped
-    # The GHCR package is private, so the image is side-loaded on the host.
-    # Switch to `always` once the package is public or the host is logged in.
-    pull_policy: never
+    pull_policy: missing
     environment:
       DATABASE_PATH: /data/bot.db
     entrypoint:
