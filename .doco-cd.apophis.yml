@@ -1,5 +1,6 @@
 name: wow-prof-tracker
 working_dir: compose/apophis/wow-prof-tracker
+force_image_pull: true
 remove_orphans: false
 reconciliation: false
 ---
