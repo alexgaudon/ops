@@ -1,10 +1,9 @@
 # Doco-CD Dashboard on Apophis
 
 Open [the Doco-CD dashboard](https://doco-cd.internal.misery.systems/) from the
-LAN. Sign in as `ops`. Internal Caddy requires Basic Auth over HTTPS before
-proxying to the dashboard; the app itself runs with the viewer role. The Ops
-tenant shows both Apophis and Agnes. Use [Dozzle](https://dozzle.internal.misery.systems/)
-for raw controller logs.
+LAN. No sign-in is required. The read-only Ops view shows both Apophis and
+Agnes. Use [Dozzle](https://dozzle.internal.misery.systems/) for raw controller
+logs.
 
 The Apophis loopback listener is also available as an SSH fallback:
 
@@ -31,10 +30,8 @@ Then open <http://127.0.0.1:18080/>.
 - Install the Agnes key as `agnes-api-key` with the same owner and mode as
   `apophis-api-key`. The two controller keys must be different.
 - Create the ingress with `docker network create --internal doco-cd-dashboard-ingress`
-  before deploying internal Caddy. Put a Caddy fragment containing
-  `import doco_dashboard_proxy <bcrypt-hash>` in
-  `/srv/compose/compose/apophis/caddy-internal/data/doco-cd-dashboard/auth.caddy`.
-  Keep this directory root-owned. Without a fragment Caddy returns 503.
+  before deploying internal Caddy. The route serves only the LAN subnet over
+  HTTPS.
 - Validate the projects and recreate the controllers to load their keys.
   Start the Agnes proxy and the dashboard with `docker compose up -d` from
   their project directories, then deploy the internal Caddy route.

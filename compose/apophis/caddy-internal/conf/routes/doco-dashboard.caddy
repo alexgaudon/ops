@@ -1,22 +1,12 @@
-(doco_dashboard_proxy) {
-	basic_auth {
-		ops {args[0]}
-	}
-	reverse_proxy dashboard:8080 {
-		header_up -Authorization
-		header_down Location "^http://doco-cd[.]internal[.]misery[.]systems(/.*)$" "$1"
-	}
-}
-
 doco-cd.internal.misery.systems {
 	import access_log
 	import internal_ui_tls
 
 	@lan remote_ip 10.0.0.0/24
 	handle @lan {
-		route {
-			import /data/doco-cd-dashboard/*.caddy
-			respond 503
+		reverse_proxy dashboard:8080 {
+			header_up -Authorization
+			header_down Location "^http://doco-cd[.]internal[.]misery[.]systems(/.*)$" "$1"
 		}
 	}
 	handle {

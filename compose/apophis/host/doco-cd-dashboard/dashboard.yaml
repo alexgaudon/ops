@@ -1,6 +1,6 @@
 dashboard:
   auth:
-    mode: none # Browser authentication is handled by internal Caddy.
+    mode: none # Internal Caddy restricts browser access to the LAN.
     anonymous-role: viewer
   instances:
     apophis:
