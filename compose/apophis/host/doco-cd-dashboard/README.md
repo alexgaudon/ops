@@ -35,5 +35,7 @@ Then open <http://127.0.0.1:18080/>.
 - Validate the projects and recreate the controllers to load their keys.
   Start the Agnes proxy and the dashboard with `docker compose up -d` from
   their project directories, then deploy the internal Caddy route.
-- To remove the dashboard, bring its Compose project down, remove the
-  controller override, and recreate the controller to revoke its key.
+- To remove the dashboard, bring its Compose project down and remove the
+  internal Caddy route and ingress network. Bring the Agnes proxy down too.
+  Remove both controller overrides and recreate the controllers to revoke
+  their keys, then delete the host-only key and TLS files.
