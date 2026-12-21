@@ -1,0 +1,23 @@
+{
+	admin off
+	auto_https disable_redirects
+	default_sni 10.0.0.5
+	servers {
+		protocols h1 h2
+	}
+}
+
+https://10.0.0.5:19444 {
+	tls /tls/server.crt /tls/server.key
+	@dashboard {
+		remote_ip 10.0.0.50
+		method GET
+		path /v1/health /v1/api/projects /v1/api/project/* /v1/api/runs /v1/api/run/* /v1/api/jobs /v1/api/sync-windows
+	}
+	handle @dashboard {
+		reverse_proxy doco-cd-agnes-controller-1:80
+	}
+	handle {
+		respond 403
+	}
+}

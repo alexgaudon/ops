@@ -1,0 +1,17 @@
+name: doco-cd-dashboard-api
+services:
+  proxy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    ports:
+      - "10.0.0.5:19444:19444/tcp"
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./tls:/tls:ro
+    networks: [controller]
+
+networks:
+  controller:
+    name: doco-cd-agnes_default
+    external: true

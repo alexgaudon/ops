@@ -18,11 +18,15 @@ services:
         gw_priority: 1
       preview-control: {}
       preview-lookup: {}
+      dashboard-ingress: {}
 
 networks:
   preview-control:
     external: true
   preview-lookup:
+    external: true
+  dashboard-ingress:
+    name: doco-cd-dashboard-ingress
     external: true
 
 volumes:

@@ -1,0 +1,40 @@
+name: doco-cd-dashboard
+
+services:
+  dashboard:
+    image: ghcr.io/stefanrichterhuber/doco-cd-dashboard:main@sha256:1d61d8ac88f17a05c0d4b2a4f8a089a28eb1e5d199c5eb16d9c066f87f998883
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:18080:8080"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - type: bind
+        source: ./dashboard.yaml
+        target: /config/dashboard.yaml
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./apophis-api-key
+        target: /run/secrets/apophis-api-key
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./agnes-api-key
+        target: /run/secrets/agnes-api-key
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./agnes-trust.p12
+        target: /config/agnes-trust.p12
+        read_only: true
+        bind: {create_host_path: false}
+    networks: [controller, ingress]
+
+networks:
+  controller:
+    name: doco-cd-apophis_default
+    external: true
+  ingress:
+    name: doco-cd-dashboard-ingress
+    external: true

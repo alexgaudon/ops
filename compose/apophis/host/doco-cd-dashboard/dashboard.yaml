@@ -1,0 +1,23 @@
+dashboard:
+  auth:
+    mode: none # Browser authentication is handled by internal Caddy.
+    anonymous-role: viewer
+  instances:
+    apophis:
+      name: Apophis
+      url: http://doco-cd-apophis-controller-1:80
+      metrics-url: http://doco-cd-apophis-controller-1:9120/metrics
+      api-key-file: /run/secrets/apophis-api-key
+      swarm: false
+    agnes:
+      name: Agnes
+      url: https://10.0.0.5:19444
+      api-key-file: /run/secrets/agnes-api-key
+      swarm: false
+      tls:
+        trust-store: /config/agnes-trust.p12
+        trust-store-password: changeit # Contains only the pinned public certificate.
+  tenants:
+    ops:
+      name: Ops
+      instances: [apophis, agnes]

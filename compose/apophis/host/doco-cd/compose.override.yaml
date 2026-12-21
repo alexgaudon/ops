@@ -1,0 +1,10 @@
+services:
+  controller:
+    environment:
+      API_KEYS_FILE: /run/secrets/dashboard-api-keys
+    volumes:
+      - type: bind
+        source: ./dashboard-api-keys.yml
+        target: /run/secrets/dashboard-api-keys
+        read_only: true
+        bind: {create_host_path: false}
