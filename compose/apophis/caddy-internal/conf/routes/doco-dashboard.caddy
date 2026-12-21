@@ -4,6 +4,7 @@
 	}
 	reverse_proxy dashboard:8080 {
 		header_up -Authorization
+		header_down Location "^http://doco-cd[.]internal[.]misery[.]systems(/.*)$" "$1"
 	}
 }
 
