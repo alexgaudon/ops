@@ -14,7 +14,7 @@ from media import media_widgets, poster
 
 SITE = Path(__file__).with_name('site')
 CHECKS = (
-    ('Caddy Traffic', 'traffic.internal.misery.systems', 'http://caddy-traffic:8080/', 'Backend'),
+    ('Doco-CD Dashboard', 'doco-cd.internal.misery.systems', 'http://dashboard:9000/q/health/ready', 'Backend'),
     ('Jellyfin', 'jellyfin.misery.systems', 'https://jellyfin.misery.systems/System/Info/Public', 'HTTPS route'),
     ('Lootsheet', 'lootsheet.app', 'https://lootsheet.app/', 'HTTPS route'),
     ('Relay', 'relay.internal.misery.systems', 'http://10.0.0.32:8083/', 'Backend'),

@@ -50,6 +50,16 @@ class BookmarkTests(unittest.TestCase):
         self.assertIn('href="https://dozzle.internal.misery.systems/" data-shortcut="d">'
                       'Dozzle (Agnes + Apophis)</a>', operations)
 
+    def test_doco_dashboard_bookmark_and_service_check(self):
+        html = (ROOT / 'site/index.html').read_text()
+        operations = html.split('<h3>Operations</h3>', 1)[1].split('</section>', 1)[0]
+        self.assertIn('href="https://doco-cd.internal.misery.systems/" data-shortcut="x">'
+                      'Doco-CD (Agnes + Apophis)</a>', operations)
+        server = (ROOT / 'server.py').read_text()
+        self.assertIn("('Doco-CD Dashboard', 'doco-cd.internal.misery.systems', "
+                      "'http://dashboard:9000/q/health/ready', 'Backend')", server)
+        self.assertNotIn("('Caddy Traffic'", server)
+
     def test_nas_route_restricts_lan_and_preserves_https_redirects(self):
         route = (ROOT.parent / 'caddy-internal/conf/routes/nas.caddy').read_text()
         self.assertTrue(route.startswith('nas.internal.misery.systems {'))
