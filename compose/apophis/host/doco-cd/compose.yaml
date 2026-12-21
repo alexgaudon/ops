@@ -8,6 +8,8 @@ services:
       POLL_CONFIG_FILE: /poll-config.yml
       DATA_HOST_PATH: /srv/doco-cd/apophis/data
       DOCKER_CONFIG: /run/ghcr-docker-config
+      # Registry credentials are read-only; Buildx needs writable state.
+      BUILDX_CONFIG: /data/buildx
       SOPS_AGE_KEY_FILE: /run/secrets/ops-sops-key
       APPRISE_API_URL: http://discord-relay:8000/notify
       # Doco-CD requires a nonempty URLs field. The relay ignores it and uses
