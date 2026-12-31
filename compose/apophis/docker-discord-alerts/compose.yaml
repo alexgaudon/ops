@@ -22,7 +22,7 @@ services:
     networks: [docker-api, outbound]
 
   docker-api:
-    image: haproxy:3.2-alpine@sha256:eafff59d618230cbbfac285637a1d4e8320b44f36d5fafde41926e86b2bb126e
+    image: haproxy:3.2-alpine@sha256:8599e41b8a250dbec0e12c70f3a824cd3e447354aacc0083c27cfbec8cd0bcf5
     user: '0:0'
     restart: unless-stopped
     read_only: true
