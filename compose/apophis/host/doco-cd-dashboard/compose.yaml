@@ -2,7 +2,7 @@ name: doco-cd-dashboard
 
 services:
   dashboard:
-    image: ghcr.io/stefanrichterhuber/doco-cd-dashboard:main@sha256:1d61d8ac88f17a05c0d4b2a4f8a089a28eb1e5d199c5eb16d9c066f87f998883
+    image: ghcr.io/stefanrichterhuber/doco-cd-dashboard:main@sha256:7bb152819252dfd336f51296d7e9ef0088d9386176463585b844ba22b32f464b
     restart: unless-stopped
     ports:
       - "127.0.0.1:18080:8080"
