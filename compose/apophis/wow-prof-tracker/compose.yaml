@@ -1,6 +1,6 @@
 services:
   wow-prof-tracker:
-    image: ghcr.io/alexgaudon/wow-prof-tracker:latest
+    image: ghcr.io/alexgaudon/wow-prof-tracker@sha256:a0b76a16339b3c41fd408c45e4d3768647cf190553299bdf6a11daea4eca27be
     container_name: wow-prof-tracker
     restart: unless-stopped
     pull_policy: always
