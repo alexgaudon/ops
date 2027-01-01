@@ -5,6 +5,14 @@
   "dependencyDashboard": { "enabled": true },
   "prConcurrentLimit": 3,
   "automerge": false,
+  "hostRules": [
+    {
+      "matchHost": "ghcr.io",
+      "hostType": "docker",
+      "username": "alexgaudon",
+      "password": "{{ secrets.RENOVATE_GHCR_TOKEN }}"
+    }
+  ],
   "packageRules": [
     {
       "description": "Leave first-party releases to Watchtower and skip locally built images",
@@ -41,6 +49,15 @@
     {
       "matchDatasources": ["terraform-provider", "terraform-module"],
       "registryUrls": ["https://registry.opentofu.org"]
+    },
+    {
+      "description": "Update the digest-pinned wow-prof-tracker image",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/alexgaudon/wow-prof-tracker"],
+      "matchUpdateTypes": ["digest"],
+      "enabled": true,
+      "schedule": ["at any time"],
+      "automerge": false
     }
   ]
 }
