@@ -51,3 +51,4 @@ compose/**/data/
 /compose/apophis/caddy/conf/.private-deploy.*/
 /compose/apophis/caddy/.decrypted~private.caddy
 /compose/apophis/caddy/.decrypted~otc.caddy
+/compose/apophis/host/doco-cd/.decrypted~ghcr-config.sops.json
