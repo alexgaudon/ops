@@ -62,7 +62,7 @@
       "matchUpdateTypes": ["digest"],
       "enabled": true,
       "schedule": ["at any time"],
-      "automerge": false
+      "automerge": true
     }
   ]
 }
