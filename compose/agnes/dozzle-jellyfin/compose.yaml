@@ -1,7 +1,7 @@
 name: dozzle-jellyfin
 services:
   dozzle:
-    image: amir20/dozzle:v11.6.1
+    image: amir20/dozzle:v11.6.7
     # The TrueNAS boot task loads the port filter before starting Dozzle.
     restart: "no"
     ports:
