@@ -72,7 +72,7 @@ services:
       - /mnt/pool/docker/media/jellyseerr/config:/app/config
 
   jellystat-db:
-    image: postgres:15.2-bullseye@sha256:78a275d4c891f7b3a33d3f1a78eda9f1d744954d9e20122bfdc97cdda25cddaf
+    image: postgres:15.13-bullseye@sha256:4ce70bcb2c05817a09b9919fc440878cf893cfb5623cd05023778a67644ea81d
     restart: always
     environment:
       POSTGRES_DB: jfstat
