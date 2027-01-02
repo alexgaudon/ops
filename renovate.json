@@ -51,6 +51,11 @@
       "registryUrls": ["https://registry.opentofu.org"]
     },
     {
+      "description": "Automerge routine minor, patch, and digest updates; majors stay manual",
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin"],
+      "automerge": true
+    },
+    {
       "description": "Update the digest-pinned wow-prof-tracker image",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/alexgaudon/wow-prof-tracker"],
